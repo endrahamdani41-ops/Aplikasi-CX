@@ -299,6 +299,12 @@
                         </button>
                     </form>
 
+                    <!-- Indikator Loading Sinkronisasi Server (Muncul saat menarik data dari Google Sheets) -->
+                    <div id="sync-loading-indicator" class="hidden mt-5 inline-flex items-center justify-center gap-2.5 px-4 py-2 rounded-full bg-indigo-50/90 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-semibold animate-fade-in">
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                        <span>Menghubungkan ke server nilai...</span>
+                    </div>
+
                     <!-- Quick Demo NIS Pills (Hanya muncul saat Admin Mode aktif agar siswa tidak bisa mengintip NIS teman) -->
                     <div id="demo-nis-wrapper" class="hidden mt-7 pt-6 border-t border-slate-200/70 dark:border-white/[0.07]">
                         <div class="flex items-center justify-center gap-2 mb-3">
@@ -812,6 +818,17 @@
     <!-- JAVASCRIPT LOGIC                           -->
     <!-- ========================================== -->
     <script>
+        // =========================================================================
+        // KONFIGURASI GLOBAL DATABASE GOOGLE SHEETS (AKTIF UNTUK SEMUA PERANGKAT)
+        // =========================================================================
+        // TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI SINI AGAR AKTIF UNTUK SEMUA SISWA:
+        // Contoh: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxxxxxxxxx/exec'
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzmG4fpTSCNs1l7rc3dP7kElmqiBSo7yXglP6RtXAckJUbDyCO4Kgiht4VsjKG08xq_pA/exec';
+
+        // ATAU TEMPEL URL GOOGLE SHEET CSV PUBLIK DI SINI (Opsional, jika tidak memakai Apps Script):
+        const DEFAULT_CSV_URL = 'https://docs.google.com/spreadsheets/d/1qgPS99TjyApB9umzeWBO5WXIDIMUvXt7uccdVvPouCQ/export?format=csv&gid=0';
+        // =========================================================================
+
         // 0. LOGIKA DARK MODE / LIGHT MODE
         function toggleTheme() {
             const htmlEl = document.documentElement;
@@ -860,7 +877,7 @@
                 nilai: [
                     { mapel: "PH-1", kkm: 75, angka: 80 },
                     { mapel: "PH-2", kkm: 75, angka: 78 },
-                    { mapel: "PTS", kkm: 75, angka: 68 }, // Belum tuntas
+                    { mapel: "PTS", kkm: 75, angka: 68 },
                     { mapel: "PAS", kkm: 75, angka: 82 }
                 ]
             },
@@ -890,41 +907,46 @@
 
         let studentsData = [];
         let dbConfig = {
-            mode: 'demo', // 'demo' | 'csv' | 'apps_script'
+            mode: 'demo',
             csvUrl: '',
             scriptUrl: ''
         };
         let selectedModalMode = 'demo';
 
-        // Kode Google Apps Script yang siap disalin pengguna untuk CRUD 2 arah
+        // Kode Google Apps Script terbaru yang siap disalin pengguna untuk CRUD 2 arah
         const APPS_SCRIPT_TEMPLATE = `function doGet(e) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  const data = sheet.getDataRange().getValues();
-  if (data.length < 2) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "success", data: [] }))
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const data = sheet.getDataRange().getDisplayValues();
+    if (data.length < 2) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", data: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const headers = data[0].map(h => String(h).trim());
+    const rows = [];
+    for (let i = 1; i < data.length; i++) {
+      if (!data[i][0] || String(data[i][0]).trim() === "") continue;
+      let obj = {};
+      headers.forEach((h, idx) => {
+        if (h) obj[h] = String(data[i][idx]).trim();
+      });
+      rows.push(obj);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", data: rows }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  const headers = data[0].map(h => String(h).trim());
-  const rows = [];
-  for (let i = 1; i < data.length; i++) {
-    if (!data[i][0]) continue;
-    let obj = {};
-    headers.forEach((h, idx) => {
-      obj[h] = data[i][idx];
-    });
-    rows.push(obj);
-  }
-  return ContentService.createTextOutput(JSON.stringify({ status: "success", data: rows }))
-    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-    const data = sheet.getDataRange().getValues();
+    const data = sheet.getDataRange().getDisplayValues();
     let headers = data.length > 0 ? data[0].map(h => String(h).trim()) : [];
-    const action = payload.action; // 'create', 'update', 'delete'
+    const action = payload.action;
     const student = payload.student;
 
     if (action === 'delete') {
@@ -938,7 +960,6 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    // Pastikan kolom dasar & kolom mata pelajaran tersedia di header
     const baseCols = ["NIS", "Nama", "Kelas", "Semester", "KKM"];
     if (headers.length === 0) {
       headers = [...baseCols];
@@ -953,7 +974,7 @@ function doPost(e) {
     });
 
     const rowValues = headers.map(h => {
-      if (h === "NIS") return student.nis;
+      if (h === "NIS") return "'" + String(student.nis).trim();
       if (h === "Nama") return student.nama;
       if (h === "Kelas") return student.kelas;
       if (h === "Semester") return student.semester;
@@ -987,23 +1008,23 @@ function doPost(e) {
 
         // 2. INISIALISASI APLIKASI
         document.addEventListener('DOMContentLoaded', async () => {
-            document.getElementById('apps-script-preview').textContent = APPS_SCRIPT_TEMPLATE;
+            const previewEl = document.getElementById('apps-script-preview');
+            if (previewEl) previewEl.textContent = APPS_SCRIPT_TEMPLATE;
+
             loadConfigFromStorage();
             applyRoleModeUI();
             updateConnectionUI();
 
-            // Mendukung parameter URL ?admin=1 atau ?mode=admin jika guru ingin membuka langsung
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('admin') === '1' || urlParams.get('mode') === 'admin') {
                 openAdminPinModal();
             }
 
-            if (dbConfig.mode === 'csv' && dbConfig.csvUrl) {
-                loadDataFromStorage(); // Tampilkan cache dulu agar instan
+            if ((dbConfig.mode === 'csv' && dbConfig.csvUrl) || (dbConfig.mode === 'apps_script' && dbConfig.scriptUrl)) {
+                const syncLoader = document.getElementById('sync-loading-indicator');
+                if (syncLoader) syncLoader.classList.remove('hidden');
                 await syncFromGoogleSheets(false);
-            } else if (dbConfig.mode === 'apps_script' && dbConfig.scriptUrl) {
-                loadDataFromStorage();
-                await syncFromGoogleSheets(false);
+                if (syncLoader) syncLoader.classList.add('hidden');
             } else {
                 loadDataFromStorage();
             }
@@ -1022,7 +1043,6 @@ function doPost(e) {
                 switchTab('cek-nilai');
                 return;
             }
-            // Siswa hanya bisa melihat nilainya; guru/admin dapat mengetuk logo 5x untuk membuka PIN Admin
             logoClickCount++;
             clearTimeout(logoClickTimer);
             logoClickTimer = setTimeout(() => {
@@ -1089,6 +1109,18 @@ function doPost(e) {
         }
 
         function loadConfigFromStorage() {
+            const globalGas = (typeof DEFAULT_GAS_URL === 'string') ? DEFAULT_GAS_URL.trim() : '';
+            const globalCsv = (typeof DEFAULT_CSV_URL === 'string') ? DEFAULT_CSV_URL.trim() : '';
+
+            if (globalGas) {
+                dbConfig = { mode: 'apps_script', csvUrl: globalCsv, scriptUrl: globalGas };
+                return;
+            }
+            if (globalCsv) {
+                dbConfig = { mode: 'csv', csvUrl: globalCsv, scriptUrl: '' };
+                return;
+            }
+
             const savedCfg = localStorage.getItem(CONFIG_STORAGE_KEY);
             if (savedCfg) {
                 try {
@@ -1104,7 +1136,6 @@ function doPost(e) {
             updateConnectionUI();
         }
 
-        // Load data dari localStorage
         function loadDataFromStorage() {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
@@ -1126,12 +1157,12 @@ function doPost(e) {
             renderAdminTable();
         }
 
-        // Hitung peringkat kelas otomatis berdasarkan rata-rata nilai di setiap kelas
         function recalculateClassRanks() {
             const classGroups = {};
             studentsData.forEach(student => {
-                const avg = student.nilai.length > 0
-                    ? student.nilai.reduce((sum, item) => sum + Number(item.angka), 0) / student.nilai.length
+                const validScores = student.nilai.filter(item => item.angka !== null && item.angka !== '' && !isNaN(Number(item.angka)));
+                const avg = validScores.length > 0
+                    ? validScores.reduce((sum, item) => sum + Number(item.angka), 0) / validScores.length
                     : 0;
                 student._avg = avg;
                 const kls = (student.kelas || 'Umum').trim().toUpperCase();
@@ -1148,7 +1179,6 @@ function doPost(e) {
             });
         }
 
-        // Update Tampilan Indikator Status Koneksi di Header, Hero & Admin
         function updateConnectionUI() {
             const headerBadge = document.getElementById('db-status-badge');
             const headerDot = document.getElementById('db-status-dot');
@@ -1166,7 +1196,7 @@ function doPost(e) {
             const csvReadonlyBanner = document.getElementById('csv-readonly-banner');
 
             if (dbConfig.mode === 'csv' && dbConfig.csvUrl) {
-                headerBadge.className = "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:opacity-90 transition-all cursor-pointer";
+                headerBadge.className = "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:opacity-90 transition-all cursor-pointer";
                 headerDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
                 headerText.textContent = "Terhubung: Google Sheet (CSV)";
 
@@ -1174,7 +1204,7 @@ function doPost(e) {
                 heroText.textContent = "Terhubung ke Google Sheets";
                 btnSyncQuick.classList.remove('hidden');
 
-                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50";
+                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300";
                 adminTag.textContent = "Google Sheet (CSV Publik)";
                 adminDesc.textContent = "Data disinkronkan secara otomatis dari URL Google Sheets publik Anda.";
                 btnAdminSync.classList.remove('hidden');
@@ -1183,7 +1213,7 @@ function doPost(e) {
                 csvReadonlyBanner.classList.remove('hidden');
 
             } else if (dbConfig.mode === 'apps_script' && dbConfig.scriptUrl) {
-                headerBadge.className = "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:opacity-90 transition-all cursor-pointer";
+                headerBadge.className = "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:opacity-90 transition-all cursor-pointer";
                 headerDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
                 headerText.textContent = "Terhubung: Google Sheets (2 Arah)";
 
@@ -1191,7 +1221,7 @@ function doPost(e) {
                 heroText.textContent = "Terhubung ke Google Sheets";
                 btnSyncQuick.classList.remove('hidden');
 
-                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50";
+                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300";
                 adminTag.textContent = "Google Sheets (Baca & Tulis)";
                 adminDesc.textContent = "Setiap penambahan, perubahan, atau penghapusan data akan langsung tersimpan ke Google Sheets.";
                 btnAdminSync.classList.remove('hidden');
@@ -1208,7 +1238,7 @@ function doPost(e) {
                 heroText.textContent = "Mode Demo (Lokal)";
                 btnSyncQuick.classList.add('hidden');
 
-                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50";
+                adminTag.className = "px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300";
                 adminTag.textContent = "Mode Demo (Lokal)";
                 adminDesc.textContent = "Data tersimpan di browser lokal. Klik 'Sumber Data' untuk menghubungkan ke Google Sheets.";
                 btnAdminSync.classList.add('hidden');
@@ -1221,7 +1251,6 @@ function doPost(e) {
         // ==========================================
         // INTEGRASI GOOGLE SHEETS (CSV & APPS SCRIPT)
         // ==========================================
-
         function normalizeGoogleSheetCsvUrl(rawUrl) {
             let url = rawUrl.trim();
             if (url.includes('docs.google.com/spreadsheets/d/') && !url.includes('/pub') && !url.includes('format=csv')) {
@@ -1316,12 +1345,19 @@ function doPost(e) {
                     const lowerK = k.toLowerCase().trim();
                     if (!lowerK || reservedKeys.includes(lowerK)) return;
 
-                    const rawScore = String(row[k]).replace(',', '.').trim();
+                    const rawCell = String(row[k]).trim();
+                    const rawScore = rawCell.replace(',', '.');
                     if (rawScore !== '' && !isNaN(Number(rawScore))) {
                         nilaiList.push({
                             mapel: k.trim(),
                             kkm: defaultKkm,
                             angka: Number(rawScore)
+                        });
+                    } else if (rawCell === '-') {
+                        nilaiList.push({
+                            mapel: k.trim(),
+                            kkm: defaultKkm,
+                            angka: null
                         });
                     }
                 });
@@ -1357,7 +1393,7 @@ function doPost(e) {
                     
                     const csvText = await response.text();
                     if (csvText.trim().startsWith('<!DOCTYPE html>') || csvText.includes('<html')) {
-                        throw new Error('Link mengembalikan halaman HTML, bukan CSV. Pastikan spreadsheet sudah di-"Publish to web" sebagai CSV atau aksesnya publik.');
+                        throw new Error('Link mengembalikan halaman HTML, bukan CSV. Pastikan spreadsheet sudah dibagikan sebagai publik.');
                     }
 
                     const rawRows = parseCSVText(csvText);
@@ -1448,10 +1484,10 @@ function doPost(e) {
                 const panel = document.getElementById(`config-panel-${m}`);
 
                 if (m === mode) {
-                    card.className = "p-4 rounded-2xl border-2 border-indigo-600 dark:border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/35 text-left transition-all cursor-pointer shadow-sm";
+                    card.className = "p-4 rounded-2xl border-2 border-indigo-600 dark:border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30 text-left transition-all cursor-pointer";
                     panel.classList.remove('hidden');
                 } else {
-                    card.className = "p-4 rounded-2xl border-2 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] text-left transition-all cursor-pointer";
+                    card.className = "p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-left transition-all cursor-pointer";
                     panel.classList.add('hidden');
                 }
             });
@@ -1589,28 +1625,37 @@ function doPost(e) {
                     document.getElementById('nis-input').value = student.nis;
                     searchStudentByNIS(student.nis);
                 };
-                btn.className = "px-3 py-1.5 bg-slate-100/90 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200/80 hover:border-indigo-200 dark:border-white/[0.08] dark:hover:border-indigo-500/40 rounded-lg text-xs font-semibold transition-all cursor-pointer";
+                btn.className = "px-3 py-1.5 bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200 hover:border-indigo-200 dark:border-slate-700 dark:hover:border-indigo-700/60 rounded-lg text-xs font-semibold transition-all cursor-pointer";
                 btn.innerHTML = `<span class="font-mono font-bold">${student.nis}</span> <span class="text-slate-400 dark:text-slate-500 font-normal">(${student.nama.split(' ')[0]})</span>`;
                 container.appendChild(btn);
             });
         }
 
-        function handleSearch(e) {
+        async function handleSearch(e) {
             e.preventDefault();
             const nisInput = document.getElementById('nis-input').value.trim();
             if (!nisInput) return;
+
+            if (studentsData.length === 0 && (dbConfig.mode === 'csv' || dbConfig.mode === 'apps_script')) {
+                const btnSubmit = document.getElementById('btn-submit-search');
+                if (btnSubmit) btnSubmit.classList.add('opacity-70', 'pointer-events-none');
+                await syncFromGoogleSheets(false);
+                if (btnSubmit) btnSubmit.classList.remove('opacity-70', 'pointer-events-none');
+            }
+
             searchStudentByNIS(nisInput);
         }
 
         function getPredikat(angka) {
-            if (angka >= 90) return { huruf: 'A', warna: 'bg-emerald-50/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-700/50' };
-            if (angka >= 80) return { huruf: 'B', warna: 'bg-indigo-50/90 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50' };
-            if (angka >= 70) return { huruf: 'C', warna: 'bg-amber-50/90 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-700/50' };
-            return { huruf: 'D', warna: 'bg-rose-50/90 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-200/80 dark:border-rose-700/50' };
+            if (angka >= 90) return { huruf: 'A', warna: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' };
+            if (angka >= 80) return { huruf: 'B', warna: 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' };
+            if (angka >= 70) return { huruf: 'C', warna: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' };
+            return { huruf: 'D', warna: 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60' };
         }
 
         function searchStudentByNIS(nis) {
-            const student = studentsData.find(s => s.nis.toLowerCase() === nis.toLowerCase());
+            const cleanQuery = String(nis).trim().toLowerCase();
+            const student = studentsData.find(s => String(s.nis).trim().toLowerCase() === cleanQuery);
             
             const searchSec = document.getElementById('search-section');
             const notFoundSec = document.getElementById('not-found-section');
@@ -1628,7 +1673,6 @@ function doPost(e) {
             notFoundSec.classList.add('hidden');
             resultSec.classList.remove('hidden');
 
-            // Populate Profil Siswa
             const initials = student.nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
             document.getElementById('res-avatar').textContent = initials;
             document.getElementById('res-nis').textContent = `NIS: ${student.nis}`;
@@ -1636,51 +1680,61 @@ function doPost(e) {
             document.getElementById('res-nama').textContent = student.nama;
             document.getElementById('res-kelas').textContent = student.kelas;
 
-            // Hitung Statistik & Render Tabel Nilai
             const tbody = document.getElementById('grades-table-body');
             tbody.innerHTML = '';
 
             let totalNilai = 0;
+            let countDinilai = 0;
             let maxNilai = -1;
             let mapelTertinggi = '-';
             let semuaTuntas = true;
 
             student.nilai.forEach((item, index) => {
-                totalNilai += Number(item.angka);
-                if (Number(item.angka) > maxNilai) {
-                    maxNilai = Number(item.angka);
-                    mapelTertinggi = item.mapel;
+                const hasScore = item.angka !== null && item.angka !== '' && !isNaN(Number(item.angka));
+                const numAngka = hasScore ? Number(item.angka) : null;
+
+                if (hasScore) {
+                    totalNilai += numAngka;
+                    countDinilai++;
+                    if (numAngka > maxNilai) {
+                        maxNilai = numAngka;
+                        mapelTertinggi = item.mapel;
+                    }
                 }
 
-                const isTuntas = Number(item.angka) >= Number(item.kkm);
-                if (!isTuntas) semuaTuntas = false;
+                const isTuntas = hasScore ? (numAngka >= Number(item.kkm)) : true;
+                if (hasScore && !isTuntas) semuaTuntas = false;
 
-                const predikat = getPredikat(Number(item.angka));
+                const predikat = hasScore
+                    ? getPredikat(numAngka)
+                    : { huruf: '-', warna: 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700' };
 
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors";
+                tr.className = "hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors";
                 tr.innerHTML = `
-                    <td class="py-4 px-6 text-center font-mono text-xs text-slate-400 dark:text-slate-500 font-medium">${String(index + 1).padStart(2, '0')}</td>
-                    <td class="py-4 px-4 font-semibold text-slate-800 dark:text-slate-200">${item.mapel}</td>
-                    <td class="py-4 px-4 text-center font-mono text-slate-500 dark:text-slate-400 font-medium tabular-nums">${item.kkm}</td>
-                    <td class="py-4 px-4 text-center font-mono font-bold text-base tabular-nums ${isTuntas ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${item.angka}</td>
-                    <td class="py-4 px-4 text-center">
-                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl text-xs font-bold border shadow-2xs ${predikat.warna}">
+                    <td class="py-3.5 px-6 text-center text-slate-400 dark:text-slate-500 font-mono text-xs">${index + 1}</td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">${item.mapel}</td>
+                    <td class="py-3.5 px-4 text-center text-slate-500 dark:text-slate-400 font-mono tabular-nums">${item.kkm}</td>
+                    <td class="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-base ${!hasScore ? 'text-slate-400 dark:text-slate-500' : (isTuntas ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400')}">${hasScore ? numAngka : '-'}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold border ${predikat.warna}">
                             ${predikat.huruf}
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right">
-                        ${isTuntas 
-                            ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-700/40"><i data-lucide="check" class="w-3.5 h-3.5"></i> Tuntas</span>`
-                            : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50/90 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-700/40"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Belum Tuntas</span>`
+                    <td class="py-3.5 px-6 text-right">
+                        ${!hasScore
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"><i data-lucide="minus-circle" class="w-3.5 h-3.5"></i> Belum Dinilai</span>`
+                            : (isTuntas 
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i data-lucide="check" class="w-3.5 h-3.5"></i> Tuntas</span>`
+                                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Belum Tuntas</span>`
+                            )
                         }
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
 
-            // Update Statistik Cards
-            const rataRata = student.nilai.length > 0 ? (totalNilai / student.nilai.length).toFixed(2) : 0;
+            const rataRata = countDinilai > 0 ? (totalNilai / countDinilai).toFixed(2) : 0;
             document.getElementById('stat-rata').textContent = rataRata;
             document.getElementById('stat-tertinggi').textContent = maxNilai >= 0 ? maxNilai : '-';
             document.getElementById('stat-mapel-tertinggi').textContent = mapelTertinggi;
@@ -1689,7 +1743,6 @@ function doPost(e) {
             const totalSiswa = student.totalSiswaKelas || 32;
             document.getElementById('stat-peringkat').innerHTML = `${peringkat} <span class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">dari ${totalSiswa} Siswa</span>`;
 
-            // Update Status Kelulusan / Kenaikan
             const statusBadge = document.getElementById('res-status-badge');
             if (semuaTuntas) {
                 statusBadge.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/50 shadow-sm";
@@ -1716,7 +1769,7 @@ function doPost(e) {
             tbody.innerHTML = '';
 
             if (studentsData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 dark:text-slate-500">Belum ada data siswa. Silakan klik "Tambah Siswa".</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 dark:text-slate-500">Belum ada data siswa. Silakan klik "Tambah Siswa".</td></tr>`;
                 return;
             }
 
@@ -1728,27 +1781,27 @@ function doPost(e) {
                 const isAllTuntas = student.nilai.every(n => Number(n.angka) >= Number(n.kkm));
 
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors";
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors";
                 tr.innerHTML = `
-                    <td class="py-4 px-6 font-mono font-bold text-indigo-600 dark:text-indigo-400">${student.nis}</td>
-                    <td class="py-4 px-4 font-semibold text-slate-900 dark:text-white">${student.nama}</td>
-                    <td class="py-4 px-4 text-slate-600 dark:text-slate-400">${student.kelas}</td>
-                    <td class="py-4 px-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">${avg}</td>
-                    <td class="py-4 px-4 text-center">
-                        <span class="px-3 py-1 rounded-full text-xs font-semibold border ${isAllTuntas ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-700/40' : 'bg-amber-50 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200/70 dark:border-amber-700/40'}">
+                    <td class="py-3.5 px-6 font-mono font-bold text-indigo-600 dark:text-indigo-400">${student.nis}</td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-900 dark:text-white">${student.nama}</td>
+                    <td class="py-3.5 px-4 text-slate-600 dark:text-slate-400">${student.kelas}</td>
+                    <td class="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">${avg}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isAllTuntas ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'}">
                             ${isAllTuntas ? 'Tuntas' : 'Remedial'}
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right">
-                        <div class="inline-flex items-center gap-1.5">
-                            <button onclick="viewStudentFromAdmin('${student.nis}')" class="p-2 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-xl transition-colors cursor-pointer" title="Lihat Rapor">
+                    <td class="py-3.5 px-6 text-right">
+                        <div class="inline-flex items-center gap-2">
+                            <button onclick="viewStudentFromAdmin('${student.nis}')" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg transition-colors cursor-pointer" title="Lihat Rapor">
                                 <i data-lucide="eye" class="w-4 h-4"></i>
                             </button>
                             ${!isCsvReadOnly ? `
-                                <button onclick="openStudentModal('${student.nis}')" class="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-xl transition-colors cursor-pointer" title="Edit Data">
+                                <button onclick="openStudentModal('${student.nis}')" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors cursor-pointer" title="Edit Data">
                                     <i data-lucide="edit-3" class="w-4 h-4"></i>
                                 </button>
-                                <button onclick="deleteStudent('${student.nis}')" class="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-xl transition-colors cursor-pointer" title="Hapus Data">
+                                <button onclick="deleteStudent('${student.nis}')" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg transition-colors cursor-pointer" title="Hapus Data">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             ` : ''}
@@ -1766,7 +1819,6 @@ function doPost(e) {
             searchStudentByNIS(nis);
         }
 
-        // Modal Tambah / Edit
         function openStudentModal(nisToEdit = null) {
             const modal = document.getElementById('student-modal');
             const title = document.getElementById('modal-title');
@@ -1820,9 +1872,9 @@ function doPost(e) {
             const row = document.createElement('div');
             row.className = "flex items-center gap-2 subject-row";
             row.innerHTML = `
-                <input type="text" placeholder="Nama Mata Pelajaran" value="${mapelName}" required class="mapel-name flex-grow px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-white/[0.1] text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-                <input type="number" placeholder="KKM" value="${kkmVal}" min="0" max="100" required class="mapel-kkm w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-white/[0.1] text-slate-900 dark:text-white font-mono rounded-xl text-sm text-center focus:ring-2 focus:ring-indigo-500 outline-none" title="KKM">
-                <input type="number" placeholder="Nilai" value="${angkaVal}" min="0" max="100" required class="mapel-angka w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-white/[0.1] text-slate-900 dark:text-white font-mono rounded-xl text-sm text-center font-bold focus:ring-2 focus:ring-indigo-500 outline-none" title="Nilai Akhir">
+                <input type="text" placeholder="Nama Mata Pelajaran" value="${mapelName}" required class="mapel-name flex-grow px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                <input type="number" placeholder="KKM" value="${kkmVal}" min="0" max="100" required class="mapel-kkm w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono rounded-xl text-sm text-center focus:ring-2 focus:ring-indigo-500 outline-none" title="KKM">
+                <input type="number" placeholder="Nilai" value="${angkaVal}" min="0" max="100" required class="mapel-angka w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono rounded-xl text-sm text-center font-bold focus:ring-2 focus:ring-indigo-500 outline-none" title="Nilai Akhir">
                 <button type="button" onclick="this.parentElement.remove()" class="p-2 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 rounded-lg transition-colors cursor-pointer" title="Hapus baris">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -1927,9 +1979,9 @@ function doPost(e) {
             const toast = document.createElement('div');
             
             const colors = {
-                success: 'bg-emerald-900/95 dark:bg-emerald-950/95 text-emerald-50 border border-emerald-500/30',
-                error: 'bg-rose-900/95 dark:bg-rose-950/95 text-rose-50 border border-rose-500/30',
-                info: 'bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 border border-white/10'
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border border-white/10'
             };
 
             const icons = {
@@ -1938,7 +1990,7 @@ function doPost(e) {
                 info: 'info'
             };
 
-            toast.className = `${colors[type]} backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium animate-fade-in`;
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium animate-fade-in`;
             toast.innerHTML = `
                 <i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i>
                 <span>${message}</span>
