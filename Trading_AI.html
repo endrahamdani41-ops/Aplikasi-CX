@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chart Candle Analyzer & Auto-Lot Calculator (v8.0)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .dropzone-active {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.08) !important;
+    }
+    .ai-output h1, .ai-output h2, .ai-output h3 {
+      color: #f8fafc;
+      font-weight: 700;
+      margin-top: 1.15rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      padding-bottom: 0.3rem;
+    }
+    .ai-output h1:first-child, .ai-output h2:first-child, .ai-output h3:first-child {
+      margin-top: 0.25rem;
+    }
+    .ai-output p {
+      margin-bottom: 0.65rem;
+    }
+    .ai-output ul, .ai-output ol {
+      padding-left: 1.35rem;
+      margin-bottom: 0.7rem;
+    }
+    .ai-output ul { list-style-type: disc; }
+    .ai-output ol { list-style-type: decimal; }
+    .ai-output li { margin-bottom: 0.35rem; }
+    .ai-output strong { color: #e2e8f0; font-weight: 600; }
+    @keyframes pulseHighlight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35); }
+    }
+    .autofill-flash {
+      animation: pulseHighlight 1.2s ease-in-out 2;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 sticky top-0 z-30 backdrop-blur-md w-full">
+    <div class="w-full px-4 sm:px-6 xl:px-10 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-6m6 0v6" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">AI Chart Candle Analyzer & Auto-Lot</h1>
+            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">v1.0</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Auto-Fill Order Buy / TP / SL dari Grafik Candle & Hitung Lot Otomatis</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="btnOpenApiModal" type="button" class="text-xs font-medium px-3 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="Atur Gemini API Key untuk penggunaan lokal">
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="apiStatusText" class="hidden md:inline">API Key Lokal</span>
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+          </svg>
+        </button>
+
+        <button id="btnReset" type="button" class="text-xs font-medium px-3 py-2 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="w-full px-4 sm:px-6 xl:px-10 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+      
+      <!-- Left Column (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Card 1: Upload Tampilan Candle Saham Hari Ini -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">1. Upload Tampilan Candle Saham Hari Ini</h2>
+            </div>
+            <span class="text-[11px] text-slate-400 bg-slate-800/90 px-2.5 py-1 rounded-md border border-slate-700/70 shrink-0">Mendukung Ctrl+V</span>
+          </div>
+
+          <input type="file" id="chartFileInput" accept="image/png, image/jpeg, image/webp" class="hidden" />
+
+          <!-- Empty Dropzone -->
+          <div id="chartDropzone" tabindex="0" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-900/50 rounded-xl p-8 text-center cursor-pointer transition group focus:outline-none focus:border-emerald-500">
+            <div class="w-12 h-12 rounded-full bg-slate-800 group-hover:bg-emerald-500/10 border border-slate-700 group-hover:border-emerald-500/40 flex items-center justify-center mx-auto mb-3.5 transition">
+              <svg class="w-6 h-6 text-slate-400 group-hover:text-emerald-400 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-200 mb-1.5">Klik untuk unggah grafik candle hari ini, atau seret gambar ke sini</p>
+            <p class="text-xs text-slate-400">Bisa langsung <span class="text-emerald-400 font-medium">Paste (Ctrl+V)</span> tangkapan layar dari TradingView / aplikasi sekuritas (PNG, JPG, WEBP)</p>
+          </div>
+
+          <!-- Image Preview Container -->
+          <div id="chartPreviewContainer" class="hidden space-y-4">
+            <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 group">
+              <img id="chartPreviewImg" src="" alt="Preview Candle Saham" class="w-full max-h-[420px] object-contain mx-auto bg-slate-950" />
+              <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                <button type="button" id="btnZoomChart" title="Perbesar Gambar" class="p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 shadow-lg transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                  </svg>
+                </button>
+                <button type="button" id="btnRemoveChart" title="Hapus Gambar" class="p-2 rounded-lg bg-rose-950/90 hover:bg-rose-800 text-rose-200 border border-rose-700/70 shadow-lg transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+              <div class="px-3 py-2 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between text-xs">
+                <span id="chartFileName" class="text-slate-300 font-mono truncate max-w-[65%]">chart-saham.png</span>
+                <span class="text-emerald-400 font-medium">✓ Gambar siap dianalisis</span>
+              </div>
+            </div>
+
+            <!-- Optional Candle Note -->
+            <div>
+              <label for="candleNote" class="block text-xs font-medium text-slate-400 mb-1.5">Catatan Tambahan (Opsional)</label>
+              <input type="text" id="candleNote" placeholder="Contoh: Gaya Swing Trading, atau fokus cek breakout resistance..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
+            </div>
+
+            <!-- Analyze CTA Button -->
+            <button type="button" id="btnAnalyzeChartAI" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-purple-500/25 transition active:scale-[0.99]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              </svg>
+              <span>Analisis & Tampilkan Order Buy / TP / SL (AI)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Card 2: Kalkulator Risk-to-Reward & Position Sizing -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">2. Modal & Kalkulator Lot Otomatis</h2>
+            </div>
+            <span id="rrBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0">Upload Chart</span>
+          </div>
+
+          <!-- User Modal Input -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/25">
+            <div>
+              <label for="capital" class="block text-xs font-semibold text-amber-300 mb-1.5">Total Modal Trading Anda (Rp)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-2.5 text-sm text-amber-400/70 font-mono">Rp</span>
+                <input type="number" id="capital" value="20000000" class="w-full bg-slate-950 border border-amber-500/40 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white font-mono font-semibold focus:outline-none focus:border-amber-400 transition" />
+              </div>
+            </div>
+            <div>
+              <label for="riskPercent" class="block text-xs font-semibold text-amber-300 mb-1.5">Batas Risiko per Trade (%)</label>
+              <div class="relative">
+                <input type="number" id="riskPercent" value="1.5" step="0.5" min="0.1" max="10" class="w-full bg-slate-950 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono font-semibold focus:outline-none focus:border-amber-400 transition" />
+                <span class="absolute right-3.5 top-2.5 text-sm text-amber-400/70 font-mono">%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Filled Fields Header -->
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-medium text-slate-400">Level Harga (Terisi Otomatis dari Gambar Chart):</span>
+            <span id="autoFillTag" class="hidden text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓ Auto-Filled AI</span>
+          </div>
+
+          <!-- Auto-filled Entry / SL / TP -->
+          <div id="priceInputsWrapper" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 rounded-xl transition">
+            <div>
+              <label for="entryPrice" class="block text-xs font-medium text-cyan-400 mb-1.5">Order Buy (Rp)</label>
+              <input type="number" id="entryPrice" placeholder="Otomatis..." class="w-full bg-slate-900/90 border border-cyan-500/40 rounded-xl px-3.5 py-2.5 text-sm text-cyan-200 font-mono placeholder-slate-600 focus:outline-none focus:border-cyan-400 transition" />
+            </div>
+            <div>
+              <label for="takeProfit" class="block text-xs font-medium text-emerald-400/90 mb-1.5">Take Profit / TP (Rp)</label>
+              <input type="number" id="takeProfit" placeholder="Otomatis..." class="w-full bg-slate-900/90 border border-emerald-500/40 rounded-xl px-3.5 py-2.5 text-sm text-emerald-200 font-mono placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition" />
+            </div>
+            <div>
+              <label for="stopLoss" class="block text-xs font-medium text-rose-400/90 mb-1.5">Stop Loss / SL (Rp)</label>
+              <input type="number" id="stopLoss" placeholder="Otomatis..." class="w-full bg-slate-900/90 border border-rose-500/40 rounded-xl px-3.5 py-2.5 text-sm text-rose-200 font-mono placeholder-slate-600 focus:outline-none focus:border-rose-500 transition" />
+            </div>
+          </div>
+
+          <!-- Output Metrics -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div>
+              <p class="text-[11px] text-slate-500 uppercase">Risiko / Saham</p>
+              <p id="resRiskPerShare" class="text-sm font-mono font-semibold text-rose-400 mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 uppercase">Reward / Saham</p>
+              <p id="resRewardPerShare" class="text-sm font-mono font-semibold text-emerald-400 mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 uppercase">Rasio R:R</p>
+              <p id="resRatio" class="text-sm font-mono font-bold text-white mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 uppercase">Maks. Beli (Lot)</p>
+              <p id="resMaxLot" class="text-sm font-mono font-bold text-cyan-400 mt-0.5">-</p>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-center justify-between text-xs text-slate-400 px-1">
+            <span>Batas Rugi Maksimal: <strong id="resMaxLossRp" class="text-slate-200 font-mono">Rp 300.000</strong></span>
+            <span>Nilai Pembelian: <strong id="resTotalBuyRp" class="text-slate-200 font-mono">-</strong></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Full AI Output (7 cols) -->
+      <div class="lg:col-span-7 lg:sticky lg:top-20">
+        <div id="aiAnalysisBox" class="glass-card rounded-2xl p-5 sm:p-6 shadow-2xl border-purple-500/30">
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-purple-300">Hasil Analisis & Rencana Order AI</h2>
+            </div>
+            <button type="button" id="btnCopyAiResult" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Salin Hasil</button>
+          </div>
+
+          <!-- Keputusan Tegas Banner (BUY / SELL / HOLD) -->
+          <div id="decisionBanner" class="hidden mb-4 rounded-xl p-4 border flex items-center justify-between">
+            <div>
+              <p class="text-[10px] uppercase tracking-wider font-semibold opacity-80">Rekomendasi Keputusan AI</p>
+              <p id="decisionTitle" class="text-xl font-extrabold tracking-tight mt-0.5">-</p>
+            </div>
+            <span id="decisionBadge" class="text-xs font-mono font-bold px-3.5 py-1.5 rounded-lg uppercase">-</span>
+          </div>
+
+          <!-- Highlighted Order Summary Cards (Order Buy, TP, SL) -->
+          <div id="orderSummaryGrid" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div class="rounded-xl p-3.5 bg-cyan-500/10 border border-cyan-500/40">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Order Buy (Entry)</span>
+                <span class="text-[10px] font-mono text-cyan-400/80">BUY</span>
+              </div>
+              <p id="cardOrderBuy" class="text-lg font-mono font-extrabold text-white mt-1">-</p>
+              <p id="cardOrderBuyNote" class="text-[11px] text-cyan-200/80 mt-0.5 truncate">Area beli ideal</p>
+            </div>
+
+            <div class="rounded-xl p-3.5 bg-emerald-500/10 border border-emerald-500/40">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Take Profit (TP)</span>
+                <span id="cardTpPct" class="text-[10px] font-mono font-semibold text-emerald-400">-</span>
+              </div>
+              <p id="cardTakeProfit" class="text-lg font-mono font-extrabold text-emerald-300 mt-1">-</p>
+              <p class="text-[11px] text-emerald-200/80 mt-0.5 truncate">Target jual untung</p>
+            </div>
+
+            <div class="rounded-xl p-3.5 bg-rose-500/10 border border-rose-500/40">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Stop Loss (SL)</span>
+                <span id="cardSlPct" class="text-[10px] font-mono font-semibold text-rose-400">-</span>
+              </div>
+              <p id="cardStopLoss" class="text-lg font-mono font-extrabold text-rose-300 mt-1">-</p>
+              <p class="text-[11px] text-rose-200/80 mt-0.5 truncate">Batas cut loss disiplin</p>
+            </div>
+          </div>
+
+          <!-- Full Content Container -->
+          <div id="aiAnalysisContent" class="ai-output bg-slate-950/90 border border-slate-800 rounded-xl p-5 text-[13px] text-slate-300 leading-relaxed break-words min-h-[260px]">
+            <div class="text-center py-16 text-slate-500 space-y-2">
+              <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
+              <p class="text-xs max-w-md mx-auto">Unggah atau tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) gambar candle di sebelah kiri, lalu klik tombol analisis untuk menampilkan saran <strong>Order Buy, TP, SL</strong> & jumlah lot otomatis.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Modal Pengaturan Gemini API Key & Model -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+          </svg>
+          Pengaturan Gemini API Key
+        </h3>
+        <button type="button" id="btnCloseApiModal" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="geminiApiKeyInput" class="block text-xs font-medium text-slate-400 mb-1.5">Gemini API Key Anda</label>
+          <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="geminiModelSelect" class="block text-xs font-medium text-slate-400 mb-1.5">Model Gemini</label>
+          <select id="geminiModelSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Direkomendasikan)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+            <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+        <p class="font-semibold text-slate-300">Cara mendapatkan API Key gratis:</p>
+        <ol class="list-decimal pl-4 space-y-0.5">
+          <li>Buka <strong>aistudio.google.com/apikey</strong></li>
+          <li>Login dengan akun Google dan klik <strong>Create API Key</strong></li>
+          <li>Salin kodenya dan tempel pada kolom di atas</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <button type="button" id="btnClearApiKey" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-950/50 border border-transparent hover:border-rose-800/60 transition">Hapus Key</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelApiModal" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Batal</button>
+          <button type="button" id="btnSaveApiKey" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">Simpan Pengaturan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for Fullscreen Chart Preview -->
+  <div id="chartModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-6xl w-full">
+      <button type="button" id="btnCloseModal" class="absolute -top-10 right-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700">✕ Tutup Pratinjau</button>
+      <img id="chartModalImg" src="" alt="Fullscreen Chart" class="w-full max-h-[85vh] object-contain rounded-xl border border-slate-700 shadow-2xl bg-slate-900" />
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastInner" class="bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastText">Berhasil!</span>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      chartBase64: null,
+      chartMimeType: null,
+      chartFileName: null,
+      rawAiText: ''
+    };
+
+    const STORAGE_KEY = 'gemini_trading_api_key';
+    const STORAGE_MODEL_KEY = 'gemini_trading_model_v35';
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+    try { localStorage.removeItem('gemini_trading_model'); } catch (e) {}
+
+    const el = {
+      capital: document.getElementById('capital'),
+      riskPercent: document.getElementById('riskPercent'),
+      entryPrice: document.getElementById('entryPrice'),
+      stopLoss: document.getElementById('stopLoss'),
+      takeProfit: document.getElementById('takeProfit'),
+      autoFillTag: document.getElementById('autoFillTag'),
+      priceInputsWrapper: document.getElementById('priceInputsWrapper'),
+      orderSummaryGrid: document.getElementById('orderSummaryGrid'),
+      cardOrderBuy: document.getElementById('cardOrderBuy'),
+      cardOrderBuyNote: document.getElementById('cardOrderBuyNote'),
+      cardTakeProfit: document.getElementById('cardTakeProfit'),
+      cardTpPct: document.getElementById('cardTpPct'),
+      cardStopLoss: document.getElementById('cardStopLoss'),
+      cardSlPct: document.getElementById('cardSlPct'),
+      btnReset: document.getElementById('btnReset'),
+      toast: document.getElementById('toast'),
+      toastInner: document.getElementById('toastInner'),
+      toastText: document.getElementById('toastText'),
+      resRiskPerShare: document.getElementById('resRiskPerShare'),
+      resRewardPerShare: document.getElementById('resRewardPerShare'),
+      resRatio: document.getElementById('resRatio'),
+      resMaxLot: document.getElementById('resMaxLot'),
+      resMaxLossRp: document.getElementById('resMaxLossRp'),
+      resTotalBuyRp: document.getElementById('resTotalBuyRp'),
+      rrBadge: document.getElementById('rrBadge'),
+      chartFileInput: document.getElementById('chartFileInput'),
+      chartDropzone: document.getElementById('chartDropzone'),
+      chartPreviewContainer: document.getElementById('chartPreviewContainer'),
+      chartPreviewImg: document.getElementById('chartPreviewImg'),
+      chartFileName: document.getElementById('chartFileName'),
+      candleNote: document.getElementById('candleNote'),
+      btnRemoveChart: document.getElementById('btnRemoveChart'),
+      btnZoomChart: document.getElementById('btnZoomChart'),
+      chartModal: document.getElementById('chartModal'),
+      chartModalImg: document.getElementById('chartModalImg'),
+      btnCloseModal: document.getElementById('btnCloseModal'),
+      btnAnalyzeChartAI: document.getElementById('btnAnalyzeChartAI'),
+      aiAnalysisContent: document.getElementById('aiAnalysisContent'),
+      btnCopyAiResult: document.getElementById('btnCopyAiResult'),
+      decisionBanner: document.getElementById('decisionBanner'),
+      decisionTitle: document.getElementById('decisionTitle'),
+      decisionBadge: document.getElementById('decisionBadge'),
+      btnOpenApiModal: document.getElementById('btnOpenApiModal'),
+      apiStatusDot: document.getElementById('apiStatusDot'),
+      apiStatusText: document.getElementById('apiStatusText'),
+      apiModal: document.getElementById('apiModal'),
+      geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+      geminiModelSelect: document.getElementById('geminiModelSelect'),
+      btnSaveApiKey: document.getElementById('btnSaveApiKey'),
+      btnClearApiKey: document.getElementById('btnClearApiKey'),
+      btnCloseApiModal: document.getElementById('btnCloseApiModal'),
+      btnCancelApiModal: document.getElementById('btnCancelApiModal')
+    };
+
+    function formatRupiah(num) {
+      if (isNaN(num) || num === null) return '-';
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function getSavedApiKey() {
+      try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function getSavedModel() {
+      try {
+        const m = localStorage.getItem(STORAGE_MODEL_KEY);
+        if (!m || m.includes('2.5')) return DEFAULT_MODEL;
+        return m;
+      } catch (e) {
+        return DEFAULT_MODEL;
+      }
+    }
+
+    function updateApiStatusUI() {
+      const savedKey = getSavedApiKey();
+      const isLocalFile = window.location.protocol === 'file:';
+      if (savedKey) {
+        el.apiStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        el.apiStatusText.textContent = 'API Key Aktif';
+      } else if (!isLocalFile) {
+        el.apiStatusDot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+        el.apiStatusText.textContent = 'Mode Preview Aktif';
+      } else {
+        el.apiStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        el.apiStatusText.textContent = 'Atur API Key';
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      el.toastText.textContent = msg;
+      el.toastInner.className = isError
+        ? 'bg-rose-500 text-white font-semibold text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2'
+        : 'bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2';
+      el.toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        el.toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function resetAiPanelPlaceholder() {
+      el.decisionBanner.classList.add('hidden');
+      el.orderSummaryGrid.classList.add('hidden');
+      el.btnCopyAiResult.classList.add('hidden');
+      el.autoFillTag.classList.add('hidden');
+      el.aiAnalysisContent.innerHTML = `<div class="text-center py-16 text-slate-500 space-y-2">
+        <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
+        <p class="text-xs max-w-md mx-auto">Unggah atau tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) gambar candle di sebelah kiri, lalu klik tombol analisis untuk menampilkan saran <strong>Order Buy, TP, SL</strong> & jumlah lot otomatis.</p>
+      </div>`;
+    }
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('File harus berupa gambar (PNG, JPG, atau WEBP)', true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const commaIdx = dataUrl.indexOf(',');
+        state.chartBase64 = dataUrl.slice(commaIdx + 1);
+        state.chartMimeType = file.type;
+        state.chartFileName = file.name || 'candle-chart-hari-ini.png';
+
+        el.chartPreviewImg.src = dataUrl;
+        el.chartModalImg.src = dataUrl;
+        el.chartFileName.textContent = state.chartFileName;
+
+        el.chartDropzone.classList.add('hidden');
+        el.chartPreviewContainer.classList.remove('hidden');
+
+        showToast('Gambar candle dimuat! Klik tombol Analisis AI.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeChartImage() {
+      state.chartBase64 = null;
+      state.chartMimeType = null;
+      state.chartFileName = null;
+      el.chartFileInput.value = '';
+      el.chartPreviewImg.src = '';
+      el.chartModalImg.src = '';
+      el.chartPreviewContainer.classList.add('hidden');
+      el.chartDropzone.classList.remove('hidden');
+      resetAiPanelPlaceholder();
+    }
+
+    function updateOrderSummaryCards(entry, sl, tp, buyCondition = '') {
+      if (entry > 0 || sl > 0 || tp > 0) {
+        el.orderSummaryGrid.classList.remove('hidden');
+        el.cardOrderBuy.textContent = entry > 0 ? formatRupiah(entry) : '-';
+        el.cardOrderBuyNote.textContent = buyCondition || 'Area beli yang disarankan';
+
+        el.cardTakeProfit.textContent = tp > 0 ? formatRupiah(tp) : '-';
+        if (entry > 0 && tp > entry) {
+          const pctTp = (((tp - entry) / entry) * 100).toFixed(2);
+          el.cardTpPct.textContent = `+${pctTp}%`;
+        } else {
+          el.cardTpPct.textContent = '-';
+        }
+
+        el.cardStopLoss.textContent = sl > 0 ? formatRupiah(sl) : '-';
+        if (entry > 0 && sl > 0 && entry > sl) {
+          const pctSl = (((entry - sl) / entry) * 100).toFixed(2);
+          el.cardSlPct.textContent = `-${pctSl}%`;
+        } else {
+          el.cardSlPct.textContent = '-';
+        }
+      }
+    }
+
+    function calculateRiskReward() {
+      const capital = parseFloat(el.capital.value) || 0;
+      const riskPct = parseFloat(el.riskPercent.value) || 0;
+      const entry = parseFloat(el.entryPrice.value) || 0;
+      const sl = parseFloat(el.stopLoss.value) || 0;
+      const tp = parseFloat(el.takeProfit.value) || 0;
+
+      const maxLossRp = capital * (riskPct / 100);
+      el.resMaxLossRp.textContent = formatRupiah(maxLossRp);
+
+      if (!el.orderSummaryGrid.classList.contains('hidden')) {
+        updateOrderSummaryCards(entry, sl, tp, el.cardOrderBuyNote.textContent);
+      }
+
+      if (entry > 0 && sl > 0 && entry > sl) {
+        const riskPerShare = entry - sl;
+        el.resRiskPerShare.textContent = formatRupiah(riskPerShare);
+
+        const maxShares = Math.floor(maxLossRp / riskPerShare);
+        const maxLots = Math.floor(maxShares / 100);
+        const totalBuyValue = maxLots * 100 * entry;
+
+        el.resMaxLot.textContent = maxLots > 0 ? `${maxLots.toLocaleString('id-ID')} Lot` : '0 Lot';
+        el.resTotalBuyRp.textContent = maxLots > 0 ? formatRupiah(totalBuyValue) : 'Modal tidak cukup';
+
+        if (tp > entry) {
+          const rewardPerShare = tp - entry;
+          const ratio = (rewardPerShare / riskPerShare).toFixed(2);
+          el.resRewardPerShare.textContent = formatRupiah(rewardPerShare);
+          el.resRatio.textContent = `1 : ${ratio}`;
+
+          if (parseFloat(ratio) >= 2) {
+            el.rrBadge.textContent = `Ideal (1:${ratio})`;
+            el.rrBadge.className = 'text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0';
+          } else {
+            el.rrBadge.textContent = `Rasio Rendah (1:${ratio})`;
+            el.rrBadge.className = 'text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
+          }
+          return { valid: true, ratio, maxLots, maxLossRp, entry, sl, tp };
+        } else {
+          el.resRewardPerShare.textContent = '-';
+          el.resRatio.textContent = '-';
+          el.rrBadge.textContent = 'Isi Target Profit';
+          el.rrBadge.className = 'text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0';
+        }
+      } else {
+        el.resRiskPerShare.textContent = '-';
+        el.resRewardPerShare.textContent = '-';
+        el.resRatio.textContent = '-';
+        el.resMaxLot.textContent = '-';
+        el.resTotalBuyRp.textContent = '-';
+        el.rrBadge.textContent = entry > 0 && sl >= entry ? 'SL harus < Entry' : 'Upload Chart';
+        el.rrBadge.className = 'text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0';
+      }
+      return { valid: false };
+    }
+
+    function formatMarkdownToHtml(text) {
+      let escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const lines = escaped.split('\n');
+      let html = '';
+      let inUl = false;
+      let inOl = false;
+
+      for (let rawLine of lines) {
+        let line = rawLine.trim();
+        line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+        if (!line) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+          continue;
+        }
+
+        if (line.startsWith('### ') || line.startsWith('## ') || line.startsWith('# ')) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+          const title = line.replace(/^#{1,3}\s+/, '');
+          html += `<h3>${title}</h3>`;
+        } else if (/^[-*•]\s+/.test(line)) {
+          if (inOl) { html += '</ol>'; inOl = false; }
+          if (!inUl) { html += '<ul>'; inUl = true; }
+          html += `<li>${line.replace(/^[-*•]\s+/, '')}</li>`;
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (!inOl) { html += '<ol>'; inOl = true; }
+          html += `<li>${line.replace(/^\d+\.\s+/, '')}</li>`;
+        } else {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+          html += `<p>${line}</p>`;
+        }
+      }
+      if (inUl) html += '</ul>';
+      if (inOl) html += '</ol>';
+      return html;
+    }
+
+    function applyDecisionBanner(decisionRaw) {
+      const action = (decisionRaw || '').toUpperCase();
+      el.decisionBanner.classList.remove('hidden');
+
+      if (action.includes('BUY')) {
+        el.decisionBanner.className = 'mb-4 rounded-xl p-4 border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 flex items-center justify-between';
+        el.decisionTitle.textContent = 'BUY (BELI)';
+        el.decisionTitle.className = 'text-xl font-extrabold tracking-tight mt-0.5 text-emerald-400';
+        el.decisionBadge.textContent = 'BULLISH SETUP';
+        el.decisionBadge.className = 'text-xs font-mono font-bold px-3.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950';
+      } else if (action.includes('SELL')) {
+        el.decisionBanner.className = 'mb-4 rounded-xl p-4 border border-rose-500/50 bg-rose-500/15 text-rose-200 flex items-center justify-between';
+        el.decisionTitle.textContent = 'SELL (JUAL / HINDARI)';
+        el.decisionTitle.className = 'text-xl font-extrabold tracking-tight mt-0.5 text-rose-400';
+        el.decisionBadge.textContent = 'BEARISH SETUP';
+        el.decisionBadge.className = 'text-xs font-mono font-bold px-3.5 py-1.5 rounded-lg bg-rose-500 text-white';
+      } else {
+        el.decisionBanner.className = 'mb-4 rounded-xl p-4 border border-amber-500/50 bg-amber-500/15 text-amber-200 flex items-center justify-between';
+        el.decisionTitle.textContent = 'HOLD / WAIT & SEE';
+        el.decisionTitle.className = 'text-xl font-extrabold tracking-tight mt-0.5 text-amber-400';
+        el.decisionBadge.textContent = 'TUNGGU KONFIRMASI';
+        el.decisionBadge.className = 'text-xs font-mono font-bold px-3.5 py-1.5 rounded-lg bg-amber-500 text-slate-950';
+      }
+    }
+
+    function applyAutoFillLevels(entry, sl, tp, buyCondition = '') {
+      const eNum = parseFloat(entry);
+      const sNum = parseFloat(sl);
+      const tNum = parseFloat(tp);
+
+      if (!isNaN(eNum) && eNum > 0) el.entryPrice.value = eNum;
+      if (!isNaN(sNum) && sNum > 0) el.stopLoss.value = sNum;
+      if (!isNaN(tNum) && tNum > 0) el.takeProfit.value = tNum;
+
+      if (eNum > 0 || sNum > 0 || tNum > 0) {
+        el.autoFillTag.classList.remove('hidden');
+        el.priceInputsWrapper.classList.remove('autofill-flash');
+        void el.priceInputsWrapper.offsetWidth;
+        el.priceInputsWrapper.classList.add('autofill-flash');
+        updateOrderSummaryCards(eNum, sNum, tNum, buyCondition);
+      }
+      calculateRiskReward();
+    }
+
+    async function callGeminiAPI(modelName, apiKey, payload) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+
+    async function analyzeChartWithAI() {
+      if (!state.chartBase64) {
+        showToast('Unggah gambar chart terlebih dahulu', true);
+        return;
+      }
+
+      const apiKey = getSavedApiKey();
+      const selectedModel = getSavedModel();
+      const isLocalFile = window.location.protocol === 'file:';
+
+      if (isLocalFile && !apiKey) {
+        el.apiModal.classList.remove('hidden');
+        showToast('Masukkan Gemini API Key untuk menjalankan analisis lokal', true);
+        return;
+      }
+
+      el.decisionBanner.classList.add('hidden');
+      el.orderSummaryGrid.classList.add('hidden');
+      el.btnCopyAiResult.classList.add('hidden');
+      el.aiAnalysisContent.innerHTML = `<div class="flex items-center gap-2.5 text-purple-300 py-14 justify-center">
+        <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        <span>Membaca angka harga di chart, menghitung Order Buy / TP / SL & keputusan BUY/SELL/HOLD...</span>
+      </div>`;
+
+      const note = el.candleNote.value.trim();
+
+      const structuredPrompt = `Bertindaklah sebagai analis teknikal saham profesional. Perhatikan sumbu angka harga di sisi kanan/kiri grafik candlestick pada gambar terlampir dengan sangat teliti.
+${note ? `Catatan tambahan pengguna: ${note}` : ''}
+
+Tugas Anda:
+1. Tentukan angka harga Order Buy (entry_price) yang paling strategis (misalnya harga breakout resistance jika sideways, atau harga pantulan support), Stop Loss (stop_loss) di bawah support terdekat, dan Take Profit (target_profit) pada resistance berikutnya.
+2. Pastikan angka stop_loss < entry_price < target_profit (gunakan angka murni tanpa titik ribuan atau simbol Rp, misal 1071 atau 93).
+3. Berikan analisis teknikal lengkap dalam Bahasa Indonesia pada field "analysis_markdown", dan cantumkan bagian khusus "### Rencana Order Disarankan" di paling atas.
+
+Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
+{
+  "decision": "BUY" atau "SELL" atau "HOLD",
+  "entry_price": 0,
+  "stop_loss": 0,
+  "target_profit": 0,
+  "buy_condition": "Contoh: Buy on Breakout > 1070",
+  "analysis_markdown": "### Rencana Order Disarankan\\n- **Order Buy (Entry)**: Rp ... (Syarat: ...)\\n- **Take Profit (TP)**: Rp ...\\n- **Stop Loss (SL)**: Rp ...\\n\\n### 1. Pembacaan Pola Candlestick & Volume\\n...\\n\\n### 2. Struktur Tren, Indikator & Level Kunci\\n...\\n\\n### 3. Skenario Bullish & Bearish\\n...\\n\\n### 4. Manajemen Risiko & Risk-to-Reward\\n..."
+}`;
+
+      const payload = {
+        contents: [{
+          parts: [
+            { text: structuredPrompt },
+            {
+              inlineData: {
+                mimeType: state.chartMimeType,
+                data: state.chartBase64
+              }
+            }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.25,
+          maxOutputTokens: 4096,
+          responseMimeType: "application/json"
+        }
+      };
+
+      try {
+        let data;
+        try {
+          data = await callGeminiAPI(selectedModel, apiKey, payload);
+        } catch (firstErr) {
+          if (selectedModel !== DEFAULT_MODEL) {
+            data = await callGeminiAPI(DEFAULT_MODEL, apiKey, payload);
+          } else {
+            throw firstErr;
+          }
+        }
+
+        const rawResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawResponse) throw new Error('Respons AI kosong.');
+
+        let parsed;
+        try {
+          const cleanJson = rawResponse.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          parsed = JSON.parse(cleanJson);
+        } catch (parseErr) {
+          state.rawAiText = rawResponse;
+          applyDecisionBanner(rawResponse.slice(0, 200));
+          el.aiAnalysisContent.innerHTML = formatMarkdownToHtml(rawResponse);
+          el.btnCopyAiResult.classList.remove('hidden');
+          showToast('Analisis selesai');
+          return;
+        }
+
+        applyAutoFillLevels(parsed.entry_price, parsed.stop_loss, parsed.target_profit, parsed.buy_condition || '');
+
+        const markdownText = parsed.analysis_markdown || 'Analisis selesai.';
+        state.rawAiText = markdownText;
+        applyDecisionBanner(parsed.decision || markdownText.slice(0, 200));
+        el.aiAnalysisContent.innerHTML = formatMarkdownToHtml(markdownText);
+        el.btnCopyAiResult.classList.remove('hidden');
+
+        showToast(`Order Buy: ${parsed.entry_price} | TP: ${parsed.target_profit} | SL: ${parsed.stop_loss}`);
+      } catch (err) {
+        el.decisionBanner.classList.add('hidden');
+        el.orderSummaryGrid.classList.add('hidden');
+        el.aiAnalysisContent.innerHTML = `<div class="space-y-2 text-rose-300">
+          <p class="font-semibold">Gagal menjalankan analisis AI (${err.message}).</p>
+          <p class="text-slate-400">Pastikan <strong>Gemini API Key</strong> aktif dan valid pada menu <strong>API Key Lokal</strong> di kanan atas.</p>
+        </div>`;
+        showToast('Gagal menganalisis otomatis', true);
+      }
+    }
+
+    // Event Listeners
+    [
+      el.capital, el.riskPercent, el.entryPrice, el.stopLoss, el.takeProfit
+    ].forEach(input => {
+      input.addEventListener('input', calculateRiskReward);
+      input.addEventListener('change', calculateRiskReward);
+    });
+
+    el.chartDropzone.addEventListener('click', () => el.chartFileInput.click());
+    el.chartFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+    });
+
+    el.chartDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.chartDropzone.classList.add('dropzone-active');
+    });
+    el.chartDropzone.addEventListener('dragleave', () => {
+      el.chartDropzone.classList.remove('dropzone-active');
+    });
+    el.chartDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.chartDropzone.classList.remove('dropzone-active');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            handleImageFile(new File([blob], 'screenshot-candle.png', { type: blob.type }));
+            break;
+          }
+        }
+      }
+    });
+
+    el.btnRemoveChart.addEventListener('click', removeChartImage);
+    el.btnZoomChart.addEventListener('click', () => el.chartModal.classList.remove('hidden'));
+    el.btnCloseModal.addEventListener('click', () => el.chartModal.classList.add('hidden'));
+    el.chartModal.addEventListener('click', (e) => {
+      if (e.target === el.chartModal) el.chartModal.classList.add('hidden');
+    });
+
+    el.btnAnalyzeChartAI.addEventListener('click', analyzeChartWithAI);
+    el.btnCopyAiResult.addEventListener('click', async () => {
+      if (!state.rawAiText) return;
+      try {
+        await navigator.clipboard.writeText(state.rawAiText);
+        showToast('Hasil analisis AI berhasil disalin!');
+      } catch (e) {
+        showToast('Gagal menyalin hasil', true);
+      }
+    });
+
+    // API Key Modal Handlers
+    el.btnOpenApiModal.addEventListener('click', () => {
+      el.geminiApiKeyInput.value = getSavedApiKey();
+      el.geminiModelSelect.value = getSavedModel();
+      el.apiModal.classList.remove('hidden');
+    });
+    el.btnCloseApiModal.addEventListener('click', () => el.apiModal.classList.add('hidden'));
+    el.btnCancelApiModal.addEventListener('click', () => el.apiModal.classList.add('hidden'));
+    el.apiModal.addEventListener('click', (e) => {
+      if (e.target === el.apiModal) el.apiModal.classList.add('hidden');
+    });
+
+    el.btnSaveApiKey.addEventListener('click', () => {
+      const val = el.geminiApiKeyInput.value.trim();
+      const modelVal = el.geminiModelSelect.value;
+      try {
+        localStorage.setItem(STORAGE_MODEL_KEY, modelVal);
+        if (val) {
+          localStorage.setItem(STORAGE_KEY, val);
+          showToast('API Key & model berhasil disimpan!');
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+          showToast('API Key dikosongkan');
+        }
+      } catch (e) {
+        showToast('Gagal menyimpan ke localStorage', true);
+      }
+      updateApiStatusUI();
+      el.apiModal.classList.add('hidden');
+    });
+
+    el.btnClearApiKey.addEventListener('click', () => {
+      el.geminiApiKeyInput.value = '';
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      updateApiStatusUI();
+      showToast('API Key dihapus');
+    });
+
+    // Reset
+    el.btnReset.addEventListener('click', () => {
+      el.entryPrice.value = '';
+      el.stopLoss.value = '';
+      el.takeProfit.value = '';
+      el.candleNote.value = '';
+      removeChartImage();
+      calculateRiskReward();
+      showToast('Formulir direset');
+    });
+
+    // Init
+    el.geminiModelSelect.value = getSavedModel();
+    updateApiStatusUI();
+    calculateRiskReward();
+  </script>
+</body>
+</html>
