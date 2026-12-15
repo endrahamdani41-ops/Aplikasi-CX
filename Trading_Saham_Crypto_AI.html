@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Dual-Timeframe Chart Analyzer — Saham IDX, Crypto IDR & USDT (v14.1)</title>
+  <title>AI Dual-Timeframe Chart Analyzer & TradingView Live (v15.1)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,15 +96,20 @@
         </div>
         <div class="truncate">
           <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">AI Dual-Timeframe Chart Analyzer & Position Setup</h1>
-            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">v14.1</span>
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">AI Dual-Timeframe Analyzer & TradingView Live</h1>
+            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">v1.0</span>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Auto-Detect Saham IDX (Rp), Crypto IDR (Indodax/Tokocrypto), & Crypto USDT</p>
+          <p class="text-xs text-slate-400 hidden sm:block">Grafik Live TradingView + Analisis Multi-TF Saham IDX (Rp), Crypto IDR, & USDT</p>
         </div>
       </div>
 
       <!-- Market Switcher + Controls -->
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleTvPanel" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5" title="Tampilkan / Sembunyikan Layar TradingView">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="hidden md:inline">TradingView Live</span>
+        </button>
+
         <div class="bg-slate-950 border border-slate-700/80 p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Pilih Pasar">
           <button type="button" id="btnModeSaham" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-slate-950 shadow">
             Saham IDX
@@ -132,7 +137,55 @@
   </header>
 
   <!-- Main Content -->
-  <main class="w-full px-4 sm:px-6 xl:px-10 py-6">
+  <main class="w-full px-4 sm:px-6 xl:px-10 py-6 space-y-6">
+
+    <!-- LIVE TRADINGVIEW CHART SECTION -->
+    <section id="tradingViewSection" class="glass-card rounded-2xl p-4 sm:p-5 shadow-2xl border-sky-500/30 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/40 px-3 py-1 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Grafik TradingView Live
+          </span>
+          <span id="tvCurrentSymbolBadge" class="text-xs font-mono font-bold text-white bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg">IDX:BBCA</span>
+          <span id="tvIdxHintBadge" class="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg">Saham IDX otomatis memakai 1D (Daily)</span>
+        </div>
+
+        <!-- Symbol Search & Interval Bar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Preset Quick Buttons -->
+          <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-800 p-1 rounded-xl text-[11px] font-mono">
+            <button type="button" data-tv-preset="IDX:BBCA" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBCA</button>
+            <button type="button" data-tv-preset="IDX:BBRI" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBRI</button>
+            <button type="button" data-tv-preset="INDODAX:DOGEIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">DOGE/IDR</button>
+            <button type="button" data-tv-preset="INDODAX:BTCIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">BTC/IDR</button>
+            <button type="button" data-tv-preset="BINANCE:BTCUSDT" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-cyan-300 transition">BTC/USDT</button>
+          </div>
+
+          <!-- Custom Symbol Input -->
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="tvSymbolInput" value="IDX:BBCA" placeholder="Contoh: INDODAX:DOGEIDR" class="w-44 sm:w-48 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-white uppercase focus:outline-none focus:border-sky-400" />
+            <select id="tvIntervalSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-sky-400">
+              <option value="15">15m</option>
+              <option value="60">1H</option>
+              <option value="240">4H</option>
+              <option value="D" selected>1D</option>
+              <option value="W">1W</option>
+            </select>
+            <button type="button" id="btnLoadTvChart" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow">
+              Muat Chart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TradingView Container -->
+      <div class="relative w-full h-[460px] sm:h-[520px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+        <div id="tradingview_widget_container" class="w-full h-full"></div>
+      </div>
+    </section>
+
+    <!-- ANALYZER & CALCULATOR GRID -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
       
       <!-- Left Column (5 cols) -->
@@ -141,12 +194,12 @@
         <!-- Card 1: Upload 2 Time Frame Chart -->
         <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
           <div class="flex items-center justify-between gap-2">
-            <h2 id="uploadCardTitle" class="text-sm font-semibold uppercase tracking-wider text-slate-300">1. Upload 2 Time Frame Harian</h2>
+            <h2 id="uploadCardTitle" class="text-sm font-semibold uppercase tracking-wider text-slate-300">1. Upload / Screenshot 2 Time Frame</h2>
             <span class="text-[11px] text-slate-400 bg-slate-800/90 px-2.5 py-1 rounded-md border border-slate-700/70 shrink-0">Ctrl+V Otomatis Isi Slot</span>
           </div>
 
           <div id="tfRecommendationHint" class="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 leading-relaxed">
-            Rekomendasi Saham IDX: <strong>TF 1 = 1D (Daily)</strong> untuk arah tren & support/resistance utama, <strong>TF 2 = 1H (1 Jam)</strong> untuk titik presisi Order Buy, TP & SL.
+            Ambil screenshot dari layar TradingView di atas (<code class="text-cyan-300 font-mono">Win+Shift+S</code>) lalu langsung tekan <code class="text-cyan-300 font-mono">Ctrl+V</code> di sini untuk <strong>TF 1 (1W)</strong> dan <strong>TF 2 (1D)</strong>.
           </div>
 
           <!-- Auto-Detected Asset Name Box -->
@@ -166,9 +219,9 @@
               <div class="flex items-center justify-between gap-1.5">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">TF 1 • Tren Utama</span>
                 <select id="tf1Select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-[11px] font-mono text-white focus:outline-none focus:border-cyan-400">
-                  <option value="1D" selected>1D (Daily)</option>
+                  <option value="1W" selected>1W (Weekly)</option>
+                  <option value="1D">1D (Daily)</option>
                   <option value="4H">4H (4 Jam)</option>
-                  <option value="1W">1W (Weekly)</option>
                   <option value="1H">1H (1 Jam)</option>
                 </select>
               </div>
@@ -200,7 +253,7 @@
                   </button>
                 </div>
                 <div class="px-2.5 py-1 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between text-[10px]">
-                  <span id="badgeTf1" class="font-mono font-bold text-cyan-300">TF 1D</span>
+                  <span id="badgeTf1" class="font-mono font-bold text-cyan-300">TF 1W</span>
                   <span class="text-emerald-400">✓ Siap</span>
                 </div>
               </div>
@@ -211,7 +264,8 @@
               <div class="flex items-center justify-between gap-1.5">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">TF 2 • Eksekusi</span>
                 <select id="tf2Select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-[11px] font-mono text-white focus:outline-none focus:border-emerald-400">
-                  <option value="1H" selected>1H (1 Jam)</option>
+                  <option value="1D" selected>1D (Daily)</option>
+                  <option value="1H">1H (1 Jam)</option>
                   <option value="15m">15m (15 Menit)</option>
                   <option value="30m">30m (30 Menit)</option>
                   <option value="5m">5m (5 Menit)</option>
@@ -245,7 +299,7 @@
                   </button>
                 </div>
                 <div class="px-2.5 py-1 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between text-[10px]">
-                  <span id="badgeTf2" class="font-mono font-bold text-emerald-300">TF 1H</span>
+                  <span id="badgeTf2" class="font-mono font-bold text-emerald-300">TF 1D</span>
                   <span class="text-emerald-400">✓ Siap</span>
                 </div>
               </div>
@@ -256,7 +310,7 @@
           <!-- Optional Note -->
           <div>
             <label for="candleNote" class="block text-xs font-medium text-slate-400 mb-1.5">Catatan Tambahan (Opsional)</label>
-            <input type="text" id="candleNote" placeholder="Contoh: Fokus trading harian (intraday), cek konfirmasi pantulan support..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
+            <input type="text" id="candleNote" placeholder="Contoh: Fokus swing / harian, cek konfirmasi pantulan support..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
           </div>
 
           <!-- Analyze CTA Button -->
@@ -273,7 +327,6 @@
           <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
             <h2 id="calcCardTitle" class="text-sm font-semibold uppercase tracking-wider text-slate-300">2. Modal & Kalkulator Lot Otomatis</h2>
             <div class="flex items-center gap-2">
-              <!-- Currency Switch Pill (IDR vs USDT) -->
               <div class="bg-slate-950 border border-slate-700 p-0.5 rounded-lg flex items-center text-[10px] font-mono">
                 <button type="button" id="btnCurrIdr" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold transition">Rp (IDR)</button>
                 <button type="button" id="btnCurrUsd" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition">$ (USDT)</button>
@@ -512,7 +565,7 @@
           <div id="aiAnalysisContent" class="ai-output bg-slate-950/90 border border-slate-800 rounded-xl p-5 text-[13px] text-slate-300 leading-relaxed break-words min-h-[260px]">
             <div class="text-center py-16 text-slate-500 space-y-2">
               <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
-              <p class="text-xs max-w-md mx-auto">Unggah atau tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) gambar <strong>TF 1 (Tren Utama)</strong> dan <strong>TF 2 (Eksekusi)</strong> di sebelah kiri. Mata uang <strong>Rupiah (Rp)</strong> otomatis dikunci untuk semua saham IDX & pair Crypto berakhiran <strong>IDR</strong>.</p>
+              <p class="text-xs max-w-md mx-auto">Lihat grafik <strong>TradingView Live</strong> di bagian atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
             </div>
           </div>
         </div>
@@ -587,10 +640,15 @@
     </div>
   </div>
 
+  <!-- TradingView Official Embed Script -->
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+
   <script>
     const state = {
       market: 'saham',       // 'saham' | 'crypto'
       currency: 'IDR',       // 'IDR' | 'USD'
+      tvSymbol: 'IDX:BBCA',
+      tvInterval: 'D',
       activeSlot: 1,
       chart1: { base64: null, mimeType: null, dataUrl: null },
       chart2: { base64: null, mimeType: null, dataUrl: null },
@@ -606,6 +664,13 @@
     try { localStorage.removeItem('gemini_trading_model'); } catch (e) {}
 
     const el = {
+      btnToggleTvPanel: document.getElementById('btnToggleTvPanel'),
+      tradingViewSection: document.getElementById('tradingViewSection'),
+      tvCurrentSymbolBadge: document.getElementById('tvCurrentSymbolBadge'),
+      tvIdxHintBadge: document.getElementById('tvIdxHintBadge'),
+      tvSymbolInput: document.getElementById('tvSymbolInput'),
+      tvIntervalSelect: document.getElementById('tvIntervalSelect'),
+      btnLoadTvChart: document.getElementById('btnLoadTvChart'),
       btnModeSaham: document.getElementById('btnModeSaham'),
       btnModeCrypto: document.getElementById('btnModeCrypto'),
       btnCurrIdr: document.getElementById('btnCurrIdr'),
@@ -702,6 +767,82 @@
       btnCancelApiModal: document.getElementById('btnCancelApiModal')
     };
 
+    function normalizeTradingViewSymbol(rawSymbol) {
+      let s = (rawSymbol || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!s) return state.market === 'crypto' ? 'INDODAX:DOGEIDR' : 'IDX:BBCA';
+
+      if (s.includes(':')) {
+        return s.replace('/', '');
+      }
+
+      const cleanPair = s.replace('/', '');
+      if (cleanPair.endsWith('IDR')) {
+        return `INDODAX:${cleanPair}`;
+      }
+      if (cleanPair.endsWith('USDT') || cleanPair.endsWith('USDC') || cleanPair.endsWith('BUSD')) {
+        return `BINANCE:${cleanPair}`;
+      }
+      if (state.market === 'crypto') {
+        return `INDODAX:${cleanPair}IDR`;
+      }
+      return `IDX:${cleanPair}`;
+    }
+
+    function renderTradingViewWidget(symbolRaw, intervalRaw) {
+      const formattedSymbol = normalizeTradingViewSymbol(symbolRaw);
+      let interval = intervalRaw || el.tvIntervalSelect.value || 'D';
+
+      // Paksa interval minimal 'D' (1D) jika simbol adalah Saham IDX agar tidak blank
+      if (formattedSymbol.startsWith('IDX:') && ['15', '60', '240'].includes(interval)) {
+        interval = 'D';
+        el.tvIntervalSelect.value = 'D';
+      }
+
+      if (formattedSymbol.startsWith('IDX:')) {
+        el.tvIdxHintBadge.classList.remove('hidden');
+      } else {
+        el.tvIdxHintBadge.classList.add('hidden');
+      }
+
+      state.tvSymbol = formattedSymbol;
+      state.tvInterval = interval;
+
+      el.tvSymbolInput.value = formattedSymbol;
+      el.tvCurrentSymbolBadge.textContent = formattedSymbol;
+
+      const container = document.getElementById('tradingview_widget_container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (typeof TradingView !== 'undefined' && TradingView.widget) {
+        new TradingView.widget({
+          autosize: true,
+          symbol: formattedSymbol,
+          interval: interval,
+          timezone: 'Asia/Jakarta',
+          theme: 'dark',
+          style: '1',
+          locale: 'id',
+          toolbar_bg: '#090d16',
+          enable_publishing: false,
+          withdateranges: true,
+          hide_side_toolbar: false,
+          allow_symbol_change: true,
+          save_image: true,
+          studies: ['MASimple@tv-basicstudies', 'RSI@tv-basicstudies'],
+          container_id: 'tradingview_widget_container'
+        });
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://s.tradingview.com/widgetembed/?frameElementId=tradingview_iframe&symbol=${encodeURIComponent(formattedSymbol)}&interval=${encodeURIComponent(interval)}&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=090d16&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id`;
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = 'none';
+        iframe.allowFullscreen = true;
+        container.appendChild(iframe);
+      }
+    }
+
     function formatCurrency(num) {
       if (isNaN(num) || num === null) return '-';
       const abs = Math.abs(num);
@@ -763,7 +904,6 @@
       if (!skipRecalc) calculateRiskReward();
     }
 
-    // Prioritaskan deteksi nama ticker terlebih dahulu agar pair IDR tidak tertimpa USD
     function resolveStrictCurrency(ticker, fullName = '', aiCurrencyHint = '') {
       const combined = `${ticker || ''} ${fullName || ''}`.toUpperCase();
       if (state.market === 'saham') return 'IDR';
@@ -777,7 +917,7 @@
       return state.currency;
     }
 
-    function syncDetectedAssetUI(ticker, fullName = '', assetType = '', currencyHint = '') {
+    function syncDetectedAssetUI(ticker, fullName = '', assetType = '', currencyHint = '', syncTv = false) {
       const cleanTicker = (ticker || '').trim().toUpperCase();
       state.detectedTicker = cleanTicker;
       if (fullName) state.detectedAssetName = fullName.trim();
@@ -802,6 +942,12 @@
         el.rightPanelAssetPill.textContent = displayLabel;
         el.rightPanelAssetPill.classList.remove('hidden');
         el.decisionHeaderLabel.textContent = `Rekomendasi Keputusan AI (${cleanTicker})`;
+
+        if (syncTv) {
+          const targetInterval = assetType === 'SAHAM' ? 'D' : el.tvIntervalSelect.value;
+          el.tvIntervalSelect.value = targetInterval;
+          renderTradingViewWidget(cleanTicker, targetInterval);
+        }
       } else {
         el.rightPanelAssetPill.classList.add('hidden');
         el.decisionHeaderLabel.textContent = 'Rekomendasi Keputusan AI';
@@ -817,7 +963,7 @@
         el.btnModeCrypto.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-400 text-slate-950 shadow';
         el.btnModeSaham.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
 
-        el.tfRecommendationHint.innerHTML = 'Rekomendasi Crypto Harian: <strong>TF 1 = 4H (atau 1D)</strong> untuk arah tren & level kunci, <strong>TF 2 = 15m (atau 1H)</strong> untuk titik presisi Entry, TP & SL (otomatis <strong>Rp</strong> untuk pair IDR & <strong>$</strong> untuk USDT).';
+        el.tfRecommendationHint.innerHTML = 'Rekomendasi Crypto Harian: <strong>TF 1 = 4H (atau 1D)</strong> untuk tren utama, <strong>TF 2 = 15m (atau 1H)</strong> untuk titik presisi Entry, TP & SL (otomatis <strong>Rp</strong> untuk pair IDR & <strong>$</strong> untuk USDT).';
         el.tf1Select.value = '4H';
         el.tf2Select.value = '15m';
         el.badgeTf1.textContent = 'TF 4H';
@@ -831,22 +977,35 @@
 
         const strictCurr = resolveStrictCurrency(state.detectedTicker, state.detectedAssetName, state.currency);
         setCurrency(strictCurr, true);
+
+        if (!state.detectedTicker && state.tvSymbol.startsWith('IDX:')) {
+          el.tvIntervalSelect.value = '15';
+          renderTradingViewWidget('INDODAX:DOGEIDR', '15');
+        }
       } else {
         el.btnModeSaham.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-slate-950 shadow';
         el.btnModeCrypto.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
 
-        el.tfRecommendationHint.innerHTML = 'Rekomendasi Saham IDX: <strong>TF 1 = 1D (Daily)</strong> untuk arah tren & support/resistance utama, <strong>TF 2 = 1H (1 Jam)</strong> untuk titik presisi Order Buy, TP & SL.';
-        el.tf1Select.value = '1D';
-        el.tf2Select.value = '1H';
-        el.badgeTf1.textContent = 'TF 1D';
-        el.badgeTf2.textContent = 'TF 1H';
+        el.tfRecommendationHint.innerHTML = 'Ambil screenshot dari layar TradingView di atas (<code class="text-cyan-300 font-mono">Win+Shift+S</code>) lalu langsung tekan <code class="text-cyan-300 font-mono">Ctrl+V</code> di sini untuk <strong>TF 1 (1W)</strong> dan <strong>TF 2 (1D)</strong>.';
+        el.tf1Select.value = '1W';
+        el.tf2Select.value = '1D';
+        el.badgeTf1.textContent = 'TF 1W';
+        el.badgeTf2.textContent = 'TF 1D';
 
         el.calcCardTitle.textContent = '2. Modal & Kalkulator Lot Otomatis';
         el.riskUnitTitle.textContent = 'Risiko / Saham';
         el.rewardUnitTitle.textContent = 'Reward / Saham';
         el.posSizeTitle.textContent = 'Maks. Beli (Lot)';
-        el.candleNote.placeholder = 'Contoh: Fokus trading harian (intraday), cek konfirmasi pantulan support...';
+        el.candleNote.placeholder = 'Contoh: Fokus swing / harian, cek konfirmasi pantulan support...';
         setCurrency('IDR', true);
+
+        if (!state.detectedTicker && !state.tvSymbol.startsWith('IDX:')) {
+          el.tvIntervalSelect.value = 'D';
+          renderTradingViewWidget('IDX:BBCA', 'D');
+        } else if (state.tvSymbol.startsWith('IDX:')) {
+          el.tvIntervalSelect.value = 'D';
+          renderTradingViewWidget(state.tvSymbol, 'D');
+        }
       }
 
       if (!skipRecalc) calculateRiskReward();
@@ -928,7 +1087,7 @@
       el.rightPanelAssetPill.classList.add('hidden');
       el.aiAnalysisContent.innerHTML = `<div class="text-center py-16 text-slate-500 space-y-2">
         <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
-        <p class="text-xs max-w-md mx-auto">Unggah atau tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) gambar <strong>TF 1 (Tren Utama)</strong> dan <strong>TF 2 (Eksekusi)</strong> di sebelah kiri. Mata uang <strong>Rupiah (Rp)</strong> otomatis dikunci untuk semua saham IDX & pair Crypto berakhiran <strong>IDR</strong>.</p>
+        <p class="text-xs max-w-md mx-auto">Lihat grafik <strong>TradingView Live</strong> di bagian atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
       </div>`;
     }
 
@@ -997,7 +1156,7 @@ Kembalikan HANYA JSON valid dengan format:
 
           const strictCurr = resolveStrictCurrency(info.ticker, info.full_name || '', info.currency || '');
           setCurrency(strictCurr, true);
-          syncDetectedAssetUI(info.ticker, info.full_name || '', info.market_type || '', strictCurr);
+          syncDetectedAssetUI(info.ticker, info.full_name || '', info.market_type || '', strictCurr, true);
           showToast(`Terdeteksi: ${info.ticker} (${strictCurr === 'IDR' ? 'Rupiah' : 'USDT'})`);
         }
       } catch (err) {
@@ -1415,13 +1574,12 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
 
         const finalTicker = parsed.ticker || currentTicker;
         const finalFullName = parsed.full_name || state.detectedAssetName;
-        // Wajib cek nama ticker & full_name terlebih dahulu sebelum percaya hint currency AI
         const finalCurrency = resolveStrictCurrency(finalTicker, finalFullName, parsed.currency || '');
 
         setCurrency(finalCurrency, true);
 
         if (finalTicker) {
-          syncDetectedAssetUI(finalTicker, finalFullName, isCrypto ? 'CRYPTO' : 'SAHAM', finalCurrency);
+          syncDetectedAssetUI(finalTicker, finalFullName, isCrypto ? 'CRYPTO' : 'SAHAM', finalCurrency, false);
         }
 
         applyAutoFillLevels(parsed.entry_price, parsed.stop_loss, parsed.target_profit, parsed.buy_condition || '');
@@ -1448,7 +1606,46 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
       }
     }
 
-    // Event Listeners
+    // Event Listeners TradingView
+    el.btnToggleTvPanel.addEventListener('click', () => {
+      el.tradingViewSection.classList.toggle('hidden');
+    });
+
+    el.btnLoadTvChart.addEventListener('click', () => {
+      renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
+      showToast(`Memuat grafik ${el.tvSymbolInput.value}`);
+    });
+
+    el.tvSymbolInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
+      }
+    });
+
+    el.tvIntervalSelect.addEventListener('change', () => {
+      renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
+    });
+
+    document.querySelectorAll('.tv-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sym = btn.getAttribute('data-tv-preset');
+        el.tvSymbolInput.value = sym;
+        if (sym.startsWith('INDODAX:') || sym.startsWith('BINANCE:')) {
+          setMarketMode('crypto', true);
+          el.tvIntervalSelect.value = '15';
+        } else {
+          setMarketMode('saham', true);
+          el.tvIntervalSelect.value = 'D';
+        }
+        const curr = sym.endsWith('IDR') ? 'IDR' : 'USD';
+        setCurrency(curr);
+        renderTradingViewWidget(sym, el.tvIntervalSelect.value);
+        showToast(`Grafik berpindah ke ${sym}`);
+      });
+    });
+
+    // Event Listeners Market & Currency
     el.btnModeSaham.addEventListener('click', () => setMarketMode('saham'));
     el.btnModeCrypto.addEventListener('click', () => setMarketMode('crypto'));
 
@@ -1472,7 +1669,7 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
     el.detectedAssetInput.addEventListener('input', (e) => {
       const val = e.target.value;
       const strictCurr = resolveStrictCurrency(val, state.detectedAssetName, state.currency);
-      syncDetectedAssetUI(val, state.detectedAssetName, state.market === 'crypto' ? 'CRYPTO' : 'SAHAM', strictCurr);
+      syncDetectedAssetUI(val, state.detectedAssetName, state.market === 'crypto' ? 'CRYPTO' : 'SAHAM', strictCurr, false);
     });
 
     [
@@ -1636,6 +1833,7 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
     el.geminiModelSelect.value = getSavedModel();
     updateApiStatusUI();
     setMarketMode('saham');
+    renderTradingViewWidget('IDX:BBCA', 'D');
   </script>
 </body>
 </html>
