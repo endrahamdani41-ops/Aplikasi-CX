@@ -99,7 +99,7 @@
             <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">AI Dual-Timeframe Analyzer & TradingView Live</h1>
             <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">v1.0</span>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Grafik Live TradingView + Analisis Multi-TF Saham IDX (Rp), Crypto IDR, & USDT</p>
+          <p class="text-xs text-slate-400 hidden sm:block">Pilihan Bursa (IDX, CRYPTO, Binance, Bybit, OKX) + Analisis Multi-TF Saham & Crypto</p>
         </div>
       </div>
 
@@ -141,7 +141,7 @@
 
     <!-- LIVE TRADINGVIEW CHART SECTION -->
     <section id="tradingViewSection" class="glass-card rounded-2xl p-4 sm:p-5 shadow-2xl border-sky-500/30 space-y-3">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 flex-wrap">
           <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/40 px-3 py-1 rounded-lg">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -151,27 +151,41 @@
           <span id="tvIdxHintBadge" class="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg">Saham IDX otomatis memakai 1D (Daily)</span>
         </div>
 
-        <!-- Symbol Search & Interval Bar -->
+        <!-- Preset + Bursa + Pair + Interval Bar -->
         <div class="flex flex-wrap items-center gap-2">
           <!-- Preset Quick Buttons -->
           <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-800 p-1 rounded-xl text-[11px] font-mono">
-            <button type="button" data-tv-preset="IDX:BBCA" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBCA</button>
-            <button type="button" data-tv-preset="IDX:BBRI" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBRI</button>
-            <button type="button" data-tv-preset="INDODAX:DOGEIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">DOGE/IDR</button>
-            <button type="button" data-tv-preset="INDODAX:BTCIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">BTC/IDR</button>
-            <button type="button" data-tv-preset="BINANCE:BTCUSDT" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-cyan-300 transition">BTC/USDT</button>
+            <button type="button" data-tv-exchange="IDX" data-tv-pair="BBCA" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBCA</button>
+            <button type="button" data-tv-exchange="IDX" data-tv-pair="BBRI" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 transition">BBRI</button>
+            <button type="button" data-tv-exchange="CRYPTO" data-tv-pair="DOGEIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">DOGE/IDR</button>
+            <button type="button" data-tv-exchange="CRYPTO" data-tv-pair="BTCIDR" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-amber-300 transition">BTC/IDR</button>
+            <button type="button" data-tv-exchange="BINANCE" data-tv-pair="DOGEUSDT" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-cyan-300 transition">DOGE/USDT</button>
+            <button type="button" data-tv-exchange="BINANCE" data-tv-pair="BTCUSDT" class="tv-preset-btn px-2 py-1 rounded-lg hover:bg-slate-800 text-cyan-300 transition">BTC/USDT</button>
           </div>
 
-          <!-- Custom Symbol Input -->
-          <div class="flex items-center gap-1.5">
-            <input type="text" id="tvSymbolInput" value="IDX:BBCA" placeholder="Contoh: INDODAX:DOGEIDR" class="w-44 sm:w-48 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-white uppercase focus:outline-none focus:border-sky-400" />
-            <select id="tvIntervalSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-sky-400">
+          <!-- Exchange Selector + Pair Input -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl overflow-hidden focus-within:border-sky-400">
+              <select id="tvExchangeSelect" title="Pilih Bursa / Exchange" class="bg-slate-900 text-sky-300 border-r border-slate-700 px-2.5 py-1.5 text-xs font-mono font-bold focus:outline-none cursor-pointer">
+                <option value="IDX">IDX (BEI)</option>
+                <option value="CRYPTO">CRYPTO (IDR/USD)</option>
+                <option value="BINANCE">BINANCE</option>
+                <option value="BYBIT">BYBIT</option>
+                <option value="OKX">OKX</option>
+                <option value="COINBASE">COINBASE</option>
+                <option value="TOKOCRYPTO">TOKOCRYPTO</option>
+              </select>
+              <input type="text" id="tvPairInput" value="BBCA" placeholder="Ketik koin (misal: DOGE, SOL)" class="w-32 sm:w-36 bg-transparent px-2.5 py-1.5 text-xs font-mono font-semibold text-white uppercase focus:outline-none" />
+            </div>
+
+            <select id="tvIntervalSelect" title="Timeframe Grafik" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-sky-400">
               <option value="15">15m</option>
               <option value="60">1H</option>
               <option value="240">4H</option>
               <option value="D" selected>1D</option>
               <option value="W">1W</option>
             </select>
+
             <button type="button" id="btnLoadTvChart" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow">
               Muat Chart
             </button>
@@ -565,7 +579,7 @@
           <div id="aiAnalysisContent" class="ai-output bg-slate-950/90 border border-slate-800 rounded-xl p-5 text-[13px] text-slate-300 leading-relaxed break-words min-h-[260px]">
             <div class="text-center py-16 text-slate-500 space-y-2">
               <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
-              <p class="text-xs max-w-md mx-auto">Lihat grafik <strong>TradingView Live</strong> di bagian atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
+              <p class="text-xs max-w-md mx-auto">Pilih <strong>Bursa</strong> & ketik kode koin/saham pada grafik TradingView Live di atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
             </div>
           </div>
         </div>
@@ -644,9 +658,24 @@
   <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 
   <script>
+    const EXCHANGES_SAHAM = [
+      { value: 'IDX', label: 'IDX (BEI)' }
+    ];
+
+    const EXCHANGES_CRYPTO = [
+      { value: 'CRYPTO', label: 'CRYPTO (IDR/USD)' },
+      { value: 'BINANCE', label: 'BINANCE' },
+      { value: 'BYBIT', label: 'BYBIT' },
+      { value: 'OKX', label: 'OKX' },
+      { value: 'COINBASE', label: 'COINBASE' },
+      { value: 'TOKOCRYPTO', label: 'TOKOCRYPTO' }
+    ];
+
     const state = {
       market: 'saham',       // 'saham' | 'crypto'
       currency: 'IDR',       // 'IDR' | 'USD'
+      tvExchange: 'IDX',
+      tvPair: 'BBCA',
       tvSymbol: 'IDX:BBCA',
       tvInterval: 'D',
       activeSlot: 1,
@@ -668,7 +697,8 @@
       tradingViewSection: document.getElementById('tradingViewSection'),
       tvCurrentSymbolBadge: document.getElementById('tvCurrentSymbolBadge'),
       tvIdxHintBadge: document.getElementById('tvIdxHintBadge'),
-      tvSymbolInput: document.getElementById('tvSymbolInput'),
+      tvExchangeSelect: document.getElementById('tvExchangeSelect'),
+      tvPairInput: document.getElementById('tvPairInput'),
       tvIntervalSelect: document.getElementById('tvIntervalSelect'),
       btnLoadTvChart: document.getElementById('btnLoadTvChart'),
       btnModeSaham: document.getElementById('btnModeSaham'),
@@ -767,48 +797,81 @@
       btnCancelApiModal: document.getElementById('btnCancelApiModal')
     };
 
-    function normalizeTradingViewSymbol(rawSymbol) {
-      let s = (rawSymbol || '').trim().toUpperCase().replace(/\s+/g, '');
-      if (!s) return state.market === 'crypto' ? 'INDODAX:DOGEIDR' : 'IDX:BBCA';
+    function populateExchangeOptions(mode, preferredExchange = '') {
+      const list = mode === 'crypto' ? EXCHANGES_CRYPTO : EXCHANGES_SAHAM;
+      el.tvExchangeSelect.innerHTML = list.map(item =>
+        `<option value="${item.value}">${item.label}</option>`
+      ).join('');
 
-      if (s.includes(':')) {
-        return s.replace('/', '');
+      if (preferredExchange && list.some(i => i.value === preferredExchange)) {
+        el.tvExchangeSelect.value = preferredExchange;
+      } else {
+        el.tvExchangeSelect.value = list[0].value;
       }
-
-      const cleanPair = s.replace('/', '');
-      if (cleanPair.endsWith('IDR')) {
-        return `INDODAX:${cleanPair}`;
-      }
-      if (cleanPair.endsWith('USDT') || cleanPair.endsWith('USDC') || cleanPair.endsWith('BUSD')) {
-        return `BINANCE:${cleanPair}`;
-      }
-      if (state.market === 'crypto') {
-        return `INDODAX:${cleanPair}IDR`;
-      }
-      return `IDX:${cleanPair}`;
+      state.tvExchange = el.tvExchangeSelect.value;
     }
 
-    function renderTradingViewWidget(symbolRaw, intervalRaw) {
-      const formattedSymbol = normalizeTradingViewSymbol(symbolRaw);
+    function buildTradingViewSymbol(exchangeRaw, pairRaw) {
+      let ex = (exchangeRaw || el.tvExchangeSelect.value || 'IDX').trim().toUpperCase();
+      let pair = (pairRaw || el.tvPairInput.value || '').trim().toUpperCase().replace(/\s+/g, '');
+
+      // Jika pengguna mengetik format BURSA:PAIR di kolom pair, pisahkan otomatis
+      if (pair.includes(':')) {
+        const [typedEx, typedPair] = pair.split(':');
+        if (typedEx) ex = typedEx;
+        pair = typedPair || '';
+      }
+
+      pair = pair.replace('/', '');
+
+      if (!pair) {
+        pair = ex === 'IDX' ? 'BBCA' : (ex === 'CRYPTO' ? 'DOGEIDR' : (ex === 'TOKOCRYPTO' ? 'DOGEBIDR' : 'DOGEUSDT'));
+      }
+
+      // Ambil nama koin dasar (misal DOGEIDR -> DOGE, BTCUSDT -> BTC) agar tidak pernah dobel akhiran
+      const baseCoin = pair.replace(/(USDT|USDC|BUSD|BIDR|IDR|USD)$/, '');
+
+      if (ex === 'CRYPTO') {
+        pair = pair.endsWith('USD') && !pair.endsWith('USDT') ? pair : `${baseCoin || pair}IDR`;
+      } else if (ex === 'TOKOCRYPTO') {
+        pair = pair.endsWith('USDT') ? pair : `${baseCoin || pair}BIDR`;
+      } else if (['BINANCE', 'BYBIT', 'OKX'].includes(ex)) {
+        pair = pair.endsWith('USDC') || pair.endsWith('BUSD') || pair.endsWith('BTC') ? pair : `${baseCoin || pair}USDT`;
+      } else if (ex === 'COINBASE') {
+        pair = `${baseCoin || pair}USD`;
+      }
+
+      return { exchange: ex, pair, fullSymbol: `${ex}:${pair}` };
+    }
+
+    function renderTradingViewWidget(exchangeRaw, pairRaw, intervalRaw) {
+      const { exchange, pair, fullSymbol } = buildTradingViewSymbol(exchangeRaw, pairRaw);
       let interval = intervalRaw || el.tvIntervalSelect.value || 'D';
 
-      // Paksa interval minimal 'D' (1D) jika simbol adalah Saham IDX agar tidak blank
-      if (formattedSymbol.startsWith('IDX:') && ['15', '60', '240'].includes(interval)) {
+      // Paksa interval minimal 'D' (1D) jika bursa adalah Saham IDX agar tidak blank
+      if (exchange === 'IDX' && ['15', '60', '240'].includes(interval)) {
         interval = 'D';
         el.tvIntervalSelect.value = 'D';
       }
 
-      if (formattedSymbol.startsWith('IDX:')) {
+      if (exchange === 'IDX') {
         el.tvIdxHintBadge.classList.remove('hidden');
       } else {
         el.tvIdxHintBadge.classList.add('hidden');
       }
 
-      state.tvSymbol = formattedSymbol;
+      // Sinkronkan dropdown bursa jika pengguna mengetik BURSA:PAIR langsung
+      if (Array.from(el.tvExchangeSelect.options).some(opt => opt.value === exchange)) {
+        el.tvExchangeSelect.value = exchange;
+      }
+
+      state.tvExchange = exchange;
+      state.tvPair = pair;
+      state.tvSymbol = fullSymbol;
       state.tvInterval = interval;
 
-      el.tvSymbolInput.value = formattedSymbol;
-      el.tvCurrentSymbolBadge.textContent = formattedSymbol;
+      el.tvPairInput.value = pair;
+      el.tvCurrentSymbolBadge.textContent = fullSymbol;
 
       const container = document.getElementById('tradingview_widget_container');
       if (!container) return;
@@ -817,7 +880,7 @@
       if (typeof TradingView !== 'undefined' && TradingView.widget) {
         new TradingView.widget({
           autosize: true,
-          symbol: formattedSymbol,
+          symbol: fullSymbol,
           interval: interval,
           timezone: 'Asia/Jakarta',
           theme: 'dark',
@@ -834,7 +897,7 @@
         });
       } else {
         const iframe = document.createElement('iframe');
-        iframe.src = `https://s.tradingview.com/widgetembed/?frameElementId=tradingview_iframe&symbol=${encodeURIComponent(formattedSymbol)}&interval=${encodeURIComponent(interval)}&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=090d16&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id`;
+        iframe.src = `https://s.tradingview.com/widgetembed/?frameElementId=tradingview_iframe&symbol=${encodeURIComponent(fullSymbol)}&interval=${encodeURIComponent(interval)}&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=090d16&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id`;
         iframe.style.width = '100%';
         iframe.style.height = '100%';
         iframe.style.border = 'none';
@@ -944,9 +1007,12 @@
         el.decisionHeaderLabel.textContent = `Rekomendasi Keputusan AI (${cleanTicker})`;
 
         if (syncTv) {
+          const cleanPair = cleanTicker.replace('/', '');
+          let targetEx = assetType === 'SAHAM' ? 'IDX' : (cleanPair.endsWith('IDR') ? 'CRYPTO' : 'BINANCE');
+          populateExchangeOptions(assetType === 'SAHAM' ? 'saham' : 'crypto', targetEx);
           const targetInterval = assetType === 'SAHAM' ? 'D' : el.tvIntervalSelect.value;
           el.tvIntervalSelect.value = targetInterval;
-          renderTradingViewWidget(cleanTicker, targetInterval);
+          renderTradingViewWidget(targetEx, cleanPair, targetInterval);
         }
       } else {
         el.rightPanelAssetPill.classList.add('hidden');
@@ -963,6 +1029,8 @@
         el.btnModeCrypto.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-400 text-slate-950 shadow';
         el.btnModeSaham.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
 
+        populateExchangeOptions('crypto', state.tvExchange === 'IDX' ? 'CRYPTO' : state.tvExchange);
+
         el.tfRecommendationHint.innerHTML = 'Rekomendasi Crypto Harian: <strong>TF 1 = 4H (atau 1D)</strong> untuk tren utama, <strong>TF 2 = 15m (atau 1H)</strong> untuk titik presisi Entry, TP & SL (otomatis <strong>Rp</strong> untuk pair IDR & <strong>$</strong> untuk USDT).';
         el.tf1Select.value = '4H';
         el.tf2Select.value = '15m';
@@ -978,13 +1046,15 @@
         const strictCurr = resolveStrictCurrency(state.detectedTicker, state.detectedAssetName, state.currency);
         setCurrency(strictCurr, true);
 
-        if (!state.detectedTicker && state.tvSymbol.startsWith('IDX:')) {
+        if (!state.detectedTicker && state.tvExchange === 'CRYPTO' && ['BBCA', 'BBRI'].includes(state.tvPair)) {
           el.tvIntervalSelect.value = '15';
-          renderTradingViewWidget('INDODAX:DOGEIDR', '15');
+          renderTradingViewWidget('CRYPTO', 'DOGEIDR', '15');
         }
       } else {
         el.btnModeSaham.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-slate-950 shadow';
         el.btnModeCrypto.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+
+        populateExchangeOptions('saham', 'IDX');
 
         el.tfRecommendationHint.innerHTML = 'Ambil screenshot dari layar TradingView di atas (<code class="text-cyan-300 font-mono">Win+Shift+S</code>) lalu langsung tekan <code class="text-cyan-300 font-mono">Ctrl+V</code> di sini untuk <strong>TF 1 (1W)</strong> dan <strong>TF 2 (1D)</strong>.';
         el.tf1Select.value = '1W';
@@ -999,12 +1069,11 @@
         el.candleNote.placeholder = 'Contoh: Fokus swing / harian, cek konfirmasi pantulan support...';
         setCurrency('IDR', true);
 
-        if (!state.detectedTicker && !state.tvSymbol.startsWith('IDX:')) {
+        if (!state.detectedTicker) {
+          const isCryptoTicker = /(USDT|USDC|BUSD|BIDR|IDR|USD)$/.test(state.tvPair);
+          const defaultSaham = isCryptoTicker ? 'BBCA' : state.tvPair;
           el.tvIntervalSelect.value = 'D';
-          renderTradingViewWidget('IDX:BBCA', 'D');
-        } else if (state.tvSymbol.startsWith('IDX:')) {
-          el.tvIntervalSelect.value = 'D';
-          renderTradingViewWidget(state.tvSymbol, 'D');
+          renderTradingViewWidget('IDX', defaultSaham, 'D');
         }
       }
 
@@ -1087,7 +1156,7 @@
       el.rightPanelAssetPill.classList.add('hidden');
       el.aiAnalysisContent.innerHTML = `<div class="text-center py-16 text-slate-500 space-y-2">
         <p class="text-sm font-medium text-slate-400">Belum ada grafik yang dianalisis</p>
-        <p class="text-xs max-w-md mx-auto">Lihat grafik <strong>TradingView Live</strong> di bagian atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
+        <p class="text-xs max-w-md mx-auto">Pilih <strong>Bursa</strong> & ketik kode koin/saham pada grafik TradingView Live di atas, ambil tangkapan layar (<span class="text-slate-300 font-mono">Win+Shift+S</span>) untuk <strong>TF 1</strong> & <strong>TF 2</strong>, lalu tempel (<span class="text-slate-300 font-mono">Ctrl+V</span>) di panel sebelah kiri.</p>
       </div>`;
     }
 
@@ -1606,42 +1675,58 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
       }
     }
 
-    // Event Listeners TradingView
+    // Event Listeners TradingView & Bursa Selector
     el.btnToggleTvPanel.addEventListener('click', () => {
       el.tradingViewSection.classList.toggle('hidden');
     });
 
-    el.btnLoadTvChart.addEventListener('click', () => {
-      renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
-      showToast(`Memuat grafik ${el.tvSymbolInput.value}`);
+    el.tvExchangeSelect.addEventListener('change', () => {
+      const selectedEx = el.tvExchangeSelect.value;
+      renderTradingViewWidget(selectedEx, el.tvPairInput.value, el.tvIntervalSelect.value);
+      const isIdr = state.tvSymbol.endsWith('IDR') || selectedEx === 'IDX';
+      setCurrency(isIdr ? 'IDR' : 'USD');
+      showToast(`Grafik berpindah ke ${state.tvSymbol}`);
     });
 
-    el.tvSymbolInput.addEventListener('keydown', (e) => {
+    el.btnLoadTvChart.addEventListener('click', () => {
+      renderTradingViewWidget(el.tvExchangeSelect.value, el.tvPairInput.value, el.tvIntervalSelect.value);
+      const isIdr = state.tvSymbol.endsWith('IDR') || state.tvExchange === 'IDX';
+      setCurrency(isIdr ? 'IDR' : 'USD');
+      showToast(`Memuat ${state.tvSymbol}`);
+    });
+
+    el.tvPairInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
+        renderTradingViewWidget(el.tvExchangeSelect.value, el.tvPairInput.value, el.tvIntervalSelect.value);
+        const isIdr = state.tvSymbol.endsWith('IDR') || state.tvExchange === 'IDX';
+        setCurrency(isIdr ? 'IDR' : 'USD');
+        showToast(`Memuat ${state.tvSymbol}`);
       }
     });
 
     el.tvIntervalSelect.addEventListener('change', () => {
-      renderTradingViewWidget(el.tvSymbolInput.value, el.tvIntervalSelect.value);
+      renderTradingViewWidget(el.tvExchangeSelect.value, el.tvPairInput.value, el.tvIntervalSelect.value);
     });
 
     document.querySelectorAll('.tv-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const sym = btn.getAttribute('data-tv-preset');
-        el.tvSymbolInput.value = sym;
-        if (sym.startsWith('INDODAX:') || sym.startsWith('BINANCE:')) {
-          setMarketMode('crypto', true);
-          el.tvIntervalSelect.value = '15';
-        } else {
+        const ex = btn.getAttribute('data-tv-exchange');
+        const pair = btn.getAttribute('data-tv-pair');
+
+        if (ex === 'IDX') {
           setMarketMode('saham', true);
           el.tvIntervalSelect.value = 'D';
+          setCurrency('IDR');
+        } else {
+          setMarketMode('crypto', true);
+          el.tvIntervalSelect.value = '15';
+          setCurrency(pair.endsWith('IDR') || pair.endsWith('BIDR') ? 'IDR' : 'USD');
         }
-        const curr = sym.endsWith('IDR') ? 'IDR' : 'USD';
-        setCurrency(curr);
-        renderTradingViewWidget(sym, el.tvIntervalSelect.value);
-        showToast(`Grafik berpindah ke ${sym}`);
+
+        populateExchangeOptions(ex === 'IDX' ? 'saham' : 'crypto', ex);
+        renderTradingViewWidget(ex, pair, el.tvIntervalSelect.value);
+        showToast(`Grafik berpindah ke ${ex}:${pair}`);
       });
     });
 
@@ -1833,7 +1918,7 @@ Kembalikan HANYA objek JSON valid dengan skema persis seperti berikut:
     el.geminiModelSelect.value = getSavedModel();
     updateApiStatusUI();
     setMarketMode('saham');
-    renderTradingViewWidget('IDX:BBCA', 'D');
+    renderTradingViewWidget('IDX', 'BBCA', 'D');
   </script>
 </body>
 </html>
