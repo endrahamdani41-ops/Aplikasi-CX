@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sieksis SMPN 110 Jakarta</title>
+    <style>
+        /* --- CSS VARIABLES FOR THEMING --- */
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --text-main: #202124;
+            --text-muted: #5f6368;
+            --border-color: #dadce0;
+            --primary: #1a73e8;
+            --header-bg: #1565c0;
+            --row-alt: #f8f9fa;
+            --input-bg: #ffffff;
+            --shadow: 0 2px 10px rgba(0,0,0,0.05);
+            --default-text: #888;
+            
+            /* Warna Status & Notifikasi */
+            --toast-success: #059669;
+            --toast-error: #dc2626;
+            --unsaved-border: #f59e0b; /* Oranye untuk baris belum simpan */
+        }
+
+        body.dark-mode {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --border-color: #333333;
+            --primary: #4dabf7;
+            --header-bg: #0d47a1;
+            --row-alt: #252525;
+            --input-bg: #2d2d2d;
+            --shadow: 0 2px 10px rgba(0,0,0,0.3);
+            --default-text: #666;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+        
+        body { background-color: var(--bg-body); color: var(--text-main); padding: 20px; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* HEADER & NAVIGASI */
+        .app-header { 
+            background: var(--header-bg); color: white; padding: 15px 20px; 
+            border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; 
+        }
+        .app-title { font-size: 1.2rem; font-weight: 600; }
+        
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+
+        .btn-action {
+            border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; 
+            font-weight: bold; display: flex; align-items: center; gap: 6px; font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-cetak { background: #d35400; color: white; min-width: 130px; justify-content: center; }
+        .btn-cetak:hover:not(:disabled) { background: #ba4a00; }
+        .btn-cetak:disabled { opacity: 0.8; cursor: not-allowed; }
+        
+        .btn-theme { background: rgba(255,255,255,0.2); color: white; }
+        .btn-theme:hover { background: rgba(255,255,255,0.3); }
+
+        /* Navigasi Tab */
+        .nav-tabs { display: flex; gap: 5px; margin-right: 15px; }
+        .nav-tab {
+            background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7);
+            border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+            font-weight: 600; font-size: 0.9rem; transition: all 0.2s;
+        }
+        .nav-tab:hover { background: rgba(255,255,255,0.2); color: white; }
+        .nav-tab.active { background: white; color: var(--header-bg); }
+
+        /* KONTEN HALAMAN */
+        .page-content { display: none; animation: fadeIn 0.3s ease; }
+        .page-content.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .main-card { 
+            background: var(--bg-card); padding: 30px; border-radius: 0 0 8px 8px; 
+            box-shadow: var(--shadow); min-height: 80vh; position: relative;
+        }
+
+        .report-header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--primary); padding-bottom: 15px; }
+        .report-header h1 { font-size: 1.8rem; margin-bottom: 5px; color: var(--text-main); }
+        .report-header h2 { font-size: 1.1rem; font-weight: normal; color: var(--text-muted); }
+
+        .filters { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 15px; margin-bottom: 20px; background: var(--bg-card); padding: 15px; 
+            border: 1px solid var(--border-color); border-radius: 6px;
+        }
+        .filter-group label { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 5px; color: var(--text-muted); }
+        .filter-input { 
+            width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); 
+            border-radius: 4px; font-size: 0.9rem; outline: none; 
+            background: var(--input-bg); color: var(--text-main);
+        }
+        .filter-input:focus { border-color: var(--primary); }
+
+        /* TABEL UMUM */
+        .table-container { overflow-x: auto; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th { background: var(--primary); color: white; padding: 12px 10px; text-align: left; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+        td { padding: 10px; border-bottom: 1px solid var(--border-color); vertical-align: middle; color: var(--text-main); }
+        tr:nth-child(even) { background-color: var(--row-alt); }
+        tr:hover { background-color: var(--row-hover); }
+
+        /* INDIKATOR BARIS BELUM DISIMPAN */
+        tr.unsaved-row {
+            border-left: 4px solid var(--unsaved-border) !important;
+            background-color: rgba(245, 158, 11, 0.05) !important;
+        }
+        body.dark-mode tr.unsaved-row {
+            background-color: rgba(245, 158, 11, 0.1) !important;
+        }
+
+        select.form-select {
+            width: 100%; padding: 6px; border: 1px solid var(--border-color); border-radius: 4px; 
+            background: var(--input-bg); color: var(--text-main); font-size: 0.85rem; cursor: pointer;
+        }
+        select.form-select:focus { border-color: var(--primary); outline: none; }
+        select.form-select.is-default { color: var(--default-text) !important; font-style: italic; }
+        
+        /* Style untuk dropdown disabled */
+        select.form-select:disabled {
+            background-color: transparent !important;
+            color: var(--text-main) !important;
+            border-color: transparent !important;
+            cursor: default;
+            appearance: none;
+            font-weight: 500;
+        }
+
+        .signature-section { margin-top: 50px; display: flex; justify-content: flex-end; page-break-inside: avoid; }
+        .sig-block { text-align: center; width: 250px; color: var(--text-main); }
+        .sig-line { margin-top: 60px; border-top: 1px solid var(--text-main); padding-top: 5px; font-weight: bold; }
+
+        /* TOMBOL SIMPAN MANUAL DI BAWAH TABEL */
+        .save-footer {
+            margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+        .btn-save { background: var(--primary); color: white; padding: 10px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-save:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .presensi-footer {
+            margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+        .btn-save-presensi { background: var(--primary); color: white; padding: 10px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; }
+
+        /* --- TOAST NOTIFICATION ELEGAN --- */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            min-width: 300px;
+            max-width: 400px;
+            background: var(--bg-card);
+            color: var(--text-main);
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-left: 4px solid var(--toast-success);
+            animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        .toast.error { border-left-color: var(--toast-error); }
+        
+        .toast-icon {
+            width: 24px; height: 24px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 14px; flex-shrink: 0;
+        }
+        .toast.success .toast-icon { background: var(--toast-success); }
+        .toast.error .toast-icon { background: var(--toast-error); }
+
+        .toast-close {
+            margin-left: auto; background: none; border: none; 
+            color: var(--text-muted); cursor: pointer; font-size: 1.2rem; padding: 0 4px;
+        }
+        .toast-close:hover { color: var(--text-main); }
+
+        @keyframes slideInRight {
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateX(20px); }
+        }
+
+        /* --- PRINT STYLES (HANYA UNTUK HALAMAN NILAI) --- */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body, body.dark-mode { background: white !important; color: black !important; padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .app-header, .filters, .no-print, #page-presensi, #page-ekskul, #toast-container, .save-footer { display: none !important; }
+            
+            /* Pastikan hanya halaman nilai yang muncul saat print */
+            #page-nilai { display: block !important; }
+            
+            .main-card { box-shadow: none; padding: 0; margin: 0; min-height: auto; background: white !important; width: 100%; }
+            .table-container { overflow: visible; width: 100%; }
+            table { width: 100% !important; border-collapse: separate !important; border-spacing: 0; table-layout: fixed !important; font-size: 11pt !important; }
+            th { background-color: #1e3a8a !important; color: #fff !important; font-weight: bold; text-transform: uppercase; border-top: 1px solid #000 !important; border-bottom: 1px solid #000 !important; border-left: 1px solid #fff !important; border-right: 1px solid #fff !important; padding: 8px 4px !important; text-align: center; white-space: nowrap !important; }
+            th:first-child { border-left: 1px solid #000 !important; } th:last-child { border-right: 1px solid #000 !important; }
+            td { border: 1px solid #000 !important; padding: 6px 4px !important; color: #000 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff !important; }
+            select.form-select { appearance: none; border: none; background: transparent; padding: 0; font-weight: normal; color: black !important; text-align: center; width: 100%; }
+            th:nth-child(1), td:nth-child(1) { width: 35px !important; text-align: center; }
+            th:nth-child(4), td:nth-child(4) { width: 35px !important; text-align: center; }
+            th:nth-child(2), td:nth-child(2) { width: 80px !important; text-align: center; }
+            th:nth-child(5), td:nth-child(5) { width: 55px !important; text-align: center; }
+            th:nth-child(7), td:nth-child(7), th:nth-child(9), td:nth-child(9) { width: 55px !important; text-align: center !important; }
+            th:nth-child(6), td:nth-child(6), th:nth-child(8), td:nth-child(8) { width: 110px !important; text-align: left !important; padding-left: 8px !important; }
+            th:nth-child(3), td:nth-child(3) { width: auto !important; text-align: left !important; padding-left: 8px !important; font-weight: 600; }
+            .sig-block, .report-header h1, .report-header h2 { color: black !important; }
+            .sig-line { border-color: black !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CONTAINER TOAST NOTIFICATION -->
+    <div id="toast-container"></div>
+
+    <div class="app-header no-print">
+        <div class="app-title">SIEKSIS SMPN 110 JAKARTA</div>
+        <div class="header-actions">
+            <!-- NAVIGASI TAB (3 TAB) -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" id="tab-presensi" onclick="switchTab('presensi')">📋 Presensi</button>
+                <button class="nav-tab" id="tab-ekskul" onclick="switchTab('ekskul')">📝 Ekskul</button>
+                <button class="nav-tab" id="tab-nilai" onclick="switchTab('nilai')">📊 Nilai</button>
+            </div>
+            
+            <button class="btn-action btn-theme" id="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            <!-- Tombol Cetak hanya aktif di tab Nilai -->
+            <button class="btn-action btn-cetak" id="btn-cetak" onclick="window.print()" style="display:none;">🖨️ Cetak</button>
+        </div>
+    </div>
+
+    <!-- HALAMAN 1: PRESENSI -->
+    <div id="page-presensi" class="page-content active">
+        <div class="main-card">
+            <div class="report-header">
+                <h1>PRESENSI EKSTRAKURIKULER</h1>
+                <h2>Pilih Ekskul dan Kelas untuk memulai absensi</h2>
+            </div>
+
+            <div class="filters no-print">
+                <!-- FITUR BARU: PENCARIAN NAMA MURID DI PRESSENSI -->
+                <div class="filter-group">
+                    <label>Cari Nama Murid</label>
+                    <input type="text" id="search-name-presensi" class="filter-input" placeholder="Ketik nama siswa...">
+                </div>
+                
+                <div class="filter-group">
+                    <label>Pilih Ekskul *</label>
+                    <select id="presensi-filter-ekskul" class="filter-input" onchange="renderPresensiTable()">
+                        <option value="">-- Pilih Ekskul --</option>
+                        <option value="Tahsin">Tahsin</option>
+                        <option value="Taekwondo">Taekwondo</option>
+                        <option value="Paskibra">Paskibra</option>
+                        <option value="Silat">Silat</option>
+                        <option value="PMR">PMR</option>
+                        <option value="Pramuka">Pramuka</option>
+                        <option value="Hadroh">Hadroh</option>
+                        <option value="Tari">Tari</option>
+                        <option value="Futsal">Futsal</option>
+                        <option value="Basket">Basket</option>
+                        <option value="Drumband">Drumband</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Filter Kelas (Opsional)</label>
+                    <select id="presensi-filter-kelas" class="filter-input" onchange="renderPresensiTable()">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="presensi-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">NO</th>
+                            <th>NIS</th>
+                            <th>NAMA MURID</th>
+                            <th style="width:50px;">JK</th>
+                            <th style="width:60px;">KELAS</th>
+                            <th>EKSKUL</th>
+                            <th style="width:120px;">STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="presensi-tbody">
+                        <tr><td colspan="7" style="text-align:center; padding: 30px; color:var(--text-muted);">👆 Silakan pilih Ekskul terlebih dahulu.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="presensi-footer no-print">
+                <button class="btn-save-presensi" onclick="savePresensiData()">💾 Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HALAMAN 2: INPUT EKSKUL -->
+    <div id="page-ekskul" class="page-content">
+        <div class="main-card">
+            <div class="report-header">
+                <h1>INPUT DATA EKSTRAKURIKULER</h1>
+                <h2>Pilih atau ubah jenis ekskul siswa di sini</h2>
+            </div>
+
+            <div class="filters no-print">
+                <div class="filter-group">
+                    <label>Cari Nama Murid</label>
+                    <input type="text" id="search-name-ekskul" class="filter-input" placeholder="Ketik nama siswa...">
+                </div>
+                <div class="filter-group">
+                    <label>Filter Kelas</label>
+                    <select id="filter-kelas-ekskul" class="filter-input"><option value="">Semua Kelas</option></select>
+                </div>
+                <div class="filter-group">
+                    <label>Filter Ekskul Saat Ini</label>
+                    <select id="filter-ekskul-ekskul" class="filter-input">
+                        <option value="">Semua Ekskul</option>
+                        <option value="Tahsin">Tahsin</option>
+                        <option value="Taekwondo">Taekwondo</option>
+                        <option value="Paskibra">Paskibra</option>
+                        <option value="Silat">Silat</option>
+                        <option value="PMR">PMR</option>
+                        <option value="Pramuka">Pramuka</option>
+                        <option value="Hadroh">Hadroh</option>
+                        <option value="Tari">Tari</option>
+                        <option value="Futsal">Futsal</option>
+                        <option value="Basket">Basket</option>
+                        <option value="Drumband">Drumband</option>
+                        <option value="-">-</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="ekskul-table">
+                    <thead>
+                        <tr>
+                            <th>NO</th><th>NIS</th><th>NAMA MURID</th><th>JK</th><th>KELAS</th>
+                            <th>EKSKUL 1</th><th>EKSKUL 2</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ekskul-body">
+                        <tr><td colspan="7" style="text-align:center; padding: 30px;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="save-footer no-print">
+                <button class="btn-save" id="btn-save-ekskul" onclick="saveAllEkskulChanges()">💾 Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HALAMAN 3: INPUT NILAI -->
+    <div id="page-nilai" class="page-content">
+        <div class="main-card">
+            <div class="report-header">
+                <h1>SMPN 110 JAKARTA</h1>
+                <h2>DAFTAR NILAI EKSTRAKURIKULER</h2>
+            </div>
+
+            <div class="filters no-print">
+                <div class="filter-group">
+                    <label>Cari Nama Murid</label>
+                    <input type="text" id="search-name" class="filter-input" placeholder="Ketik nama siswa...">
+                </div>
+                <div class="filter-group">
+                    <label>Filter Kelas</label>
+                    <select id="filter-kelas" class="filter-input"><option value="">Semua Kelas</option></select>
+                </div>
+                <div class="filter-group">
+                    <label>Filter Ekskul</label>
+                    <select id="filter-ekskul" class="filter-input">
+                        <option value="">Semua Ekskul</option>
+                        <option value="Tahsin">Tahsin</option>
+                        <option value="Taekwondo">Taekwondo</option>
+                        <option value="Paskibra">Paskibra</option>
+                        <option value="Silat">Silat</option>
+                        <option value="PMR">PMR</option>
+                        <option value="Pramuka">Pramuka</option>
+                        <option value="Hadroh">Hadroh</option>
+                        <option value="Tari">Tari</option>
+                        <option value="Futsal">Futsal</option>
+                        <option value="Basket">Basket</option>
+                        <option value="Drumband">Drumband</option>
+                        <option value="-">-</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>NO</th><th>NIS</th><th>NAMA MURID</th><th>JK</th><th>KELAS</th>
+                            <th>EKSKUL 1</th><th>NIL 1</th><th>EKSKUL 2</th><th>NIL 2</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="9" style="text-align:center; padding: 30px;">Memuat data dari database...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="save-footer no-print">
+                <button class="btn-save" id="btn-save-nilai" onclick="saveAllNilaiChanges()">💾 Simpan</button>
+            </div>
+
+            <div class="signature-section">
+                <div class="sig-block">
+                    <p>Jakarta, <span id="current-date"></span></p>
+                    <p style="margin-top: 10px;">Wakil Kesiswaan,</p>
+                    <br><br><br><br>
+                    <div>Sri Murwani, M.Pd.</div>
+                    <p>NIP. 1971</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ⚠️ PENTING: Ganti URL ini dengan Web App URL TERBARU dari Google Apps Script Anda
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKUTU-vQFG0VtrFr_PYVd_AOmGkbjGb_wHndvzm-xUKXoQiGsyvl4HMOSJkUdNjdwx6w/exec'; 
+    
+    // PERUBAHAN: Mengganti "Tidak Ikut" menjadi "-"
+    const ekskulOptions = ["Tahsin", "Taekwondo", "Paskibra", "Silat", "PMR", "Pramuka", "Hadroh", "Tari", "Futsal", "Basket", "Drumband", "-"];
+    const nilaiOptions = ["-", "A", "B", "C", "D"];
+    const statusOptions = ["Hadir", "Sakit", "Izin", "Alfa"];
+    
+    let students = [];
+    let isSaving = false;
+    let attendanceState = {}; 
+    let unsavedEkskulRows = new Set(); // Tracking baris ekskul belum simpan
+    let unsavedNilaiRows = new Set();  // Tracking baris nilai belum simpan
+
+    // --- FUNGSI TOAST NOTIFICATION ELEGAN ---
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        const iconSymbol = type === 'success' ? '✓' : '✕';
+        
+        toast.innerHTML = `
+            <div class="toast-icon">${iconSymbol}</div>
+            <div class="toast-message">${message}</div>
+            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+        `;
+        
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.style.animation = 'fadeOut 0.3s ease forwards';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }, 3000);
+    }
+
+    // --- NAVIGASI TAB ---
+    function switchTab(tabName) {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+        document.getElementById(`page-${tabName}`).classList.add('active');
+        
+        const btnCetak = document.getElementById('btn-cetak');
+        btnCetak.style.display = (tabName === 'nilai') ? 'flex' : 'none';
+    }
+
+    // --- THEME LOGIC ---
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const btn = document.getElementById('theme-toggle');
+        const isDark = document.body.classList.contains('dark-mode');
+        btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        document.getElementById('theme-toggle').textContent = '☀️ Light';
+    }
+
+    // --- DATA LOADING ---
+    async function loadDataFromSheet() {
+        try {
+            const response = await fetch(SCRIPT_URL);
+            const json = await response.json();
+            if (json.status === 'success') {
+                students = JSON.parse(json.message);
+                
+                // Normalisasi data lama: Ubah "Tidak Ikut" menjadi "-" agar konsisten
+                students.forEach(s => {
+                    if (s['Ekskul 1'] === 'Tidak Ikut' || s.ekskul1 === 'Tidak Ikut') s.ekskul1 = '-';
+                    if (s['Ekskul 2'] === 'Tidak Ikut' || s.ekskul2 === 'Tidak Ikut') s.ekskul2 = '-';
+                });
+
+                populateClassFilter();
+                renderTableNilai(students);
+                renderTableEkskul(students);
+            } else { throw new Error(json.message); }
+        } catch (err) {
+            document.getElementById('table-body').innerHTML = `<tr><td colspan="9" style="text-align:center; color:red; padding:20px;">Gagal memuat data.<br><small>${err.message}</small></td></tr>`;
+            showToast("Gagal memuat data dari server (Cek URL Script)", "error");
+        }
+    }
+
+    // --- RENDER TABLE NILAI (EKSKUL DISABLED) ---
+    function renderTableNilai(data) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 20px;">Data tidak ditemukan.</td></tr>';
+            return;
+        }
+        data.forEach((student, index) => {
+            const nis = student.NIS || student.nis;
+            const tr = document.createElement('tr');
+            tr.id = `row-nilai-${nis}`; 
+            
+            // Default value sekarang "-"
+            const ek1 = student.ekskul1 || student['Ekskul 1'] || "-";
+            const nil1 = student.nilai1 || student['Nilai Ekskul 1'] || "-";
+            const ek2 = student.ekskul2 || student['Ekskul 2'] || "-";
+            const nil2 = student.nilai2 || student['Nilai Ekskul 2'] || "-";
+
+            tr.innerHTML = `<td>${index + 1}</td><td>${nis}</td><td style="font-weight:500;">${student['Nama Lengkap'] || student.nama}</td><td>${student['Jenis Kelamin'] || student.jk}</td><td>${student.Kelas || student.kelas}</td>`;
+
+            // Helper untuk membuat cell
+            const createCell = (field, options, val, isEkskul = true, isDisabled = false) => {
+                const td = document.createElement('td');
+                const sel = document.createElement('select');
+                sel.className = 'form-select';
+                if (isDisabled) sel.disabled = true; // Disable jika diminta
+                
+                // Default value untuk ekskul sekarang "-"
+                const defaultVal = "-";
+                if (!isDisabled && val === defaultVal) sel.classList.add('is-default');
+                
+                options.forEach(opt => {
+                    const o = document.createElement('option');
+                    o.value = opt; o.textContent = opt;
+                    if (opt === val) o.selected = true;
+                    sel.appendChild(o);
+                });
+                
+                if (!isDisabled) {
+                    sel.addEventListener('change', () => {
+                        sel.classList.remove('is-default');
+                        markRowAsUnsavedNilai(nis);
+                        
+                        // Update state lokal siswa
+                        const mapField = {'Ekskul 1': 'ekskul1', 'Nilai Ekskul 1': 'nilai1', 'Ekskul 2': 'ekskul2', 'Nilai Ekskul 2': 'nilai2'};
+                        const gasKey = mapField[field];
+                        if(gasKey) student[gasKey] = sel.value;
+                    });
+                }
+                
+                td.appendChild(sel); return td;
+            };
+
+            // EKSKUL 1 & 2 DINONAKTIFKAN (Disabled = true)
+            tr.appendChild(createCell('Ekskul 1', ekskulOptions, ek1, true, true));
+            // NILAI 1 AKTIF
+            tr.appendChild(createCell('Nilai Ekskul 1', nilaiOptions, nil1, false, false));
+            // EKSKUL 2 DINONAKTIFKAN (Disabled = true)
+            tr.appendChild(createCell('Ekskul 2', ekskulOptions, ek2, true, true));
+            // NILAI 2 AKTIF
+            tr.appendChild(createCell('Nilai Ekskul 2', nilaiOptions, nil2, false, false));
+            
+            tbody.appendChild(tr);
+        });
+    }
+
+    // --- RENDER TABLE EKSKUL (EKSKUL ENABLED) ---
+    function renderTableEkskul(data) {
+        const tbody = document.getElementById('ekskul-body');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px;">Data tidak ditemukan.</td></tr>';
+            return;
+        }
+        data.forEach((student, index) => {
+            const nis = student.NIS || student.nis;
+            const tr = document.createElement('tr');
+            tr.id = `row-ekskul-${nis}`; 
+            
+            // Default value sekarang "-"
+            const ek1 = student.ekskul1 || student['Ekskul 1'] || "-";
+            const ek2 = student.ekskul2 || student['Ekskul 2'] || "-";
+
+            tr.innerHTML = `<td>${index + 1}</td><td>${nis}</td><td style="font-weight:500;">${student['Nama Lengkap'] || student.nama}</td><td>${student['Jenis Kelamin'] || student.jk}</td><td>${student.Kelas || student.kelas}</td>`;
+
+            const createCell = (field, options, val) => {
+                const td = document.createElement('td');
+                const sel = document.createElement('select');
+                sel.className = 'form-select';
+                // Default value untuk ekskul sekarang "-"
+                const defaultVal = "-";
+                if (val === defaultVal) sel.classList.add('is-default');
+                options.forEach(opt => {
+                    const o = document.createElement('option');
+                    o.value = opt; o.textContent = opt;
+                    if (opt === val) o.selected = true;
+                    sel.appendChild(o);
+                });
+                
+                // Update state lokal dan tandai unsaved
+                sel.addEventListener('change', () => {
+                    sel.classList.remove('is-default');
+                    markRowAsUnsavedEkskul(nis);
+                    
+                    const mapField = {'Ekskul 1': 'ekskul1', 'Ekskul 2': 'ekskul2'};
+                    const gasKey = mapField[field];
+                    if(gasKey) student[gasKey] = sel.value;
+                });
+                
+                td.appendChild(sel); return td;
+            };
+
+            tr.appendChild(createCell('Ekskul 1', ekskulOptions, ek1));
+            tr.appendChild(createCell('Ekskul 2', ekskulOptions, ek2));
+            tbody.appendChild(tr);
+        });
+    }
+
+    // --- FUNGSI TRACKING BARIS BELUM DISIMPAN ---
+    function markRowAsUnsavedEkskul(nis) {
+        unsavedEkskulRows.add(nis);
+        const row = document.getElementById(`row-ekskul-${nis}`);
+        if (row) row.classList.add('unsaved-row');
+    }
+
+    function markRowAsSavedEkskul(nis) {
+        unsavedEkskulRows.delete(nis);
+        const row = document.getElementById(`row-ekskul-${nis}`);
+        if (row) row.classList.remove('unsaved-row');
+    }
+
+    function markRowAsUnsavedNilai(nis) {
+        unsavedNilaiRows.add(nis);
+        const row = document.getElementById(`row-nilai-${nis}`);
+        if (row) row.classList.add('unsaved-row');
+    }
+
+    function markRowAsSavedNilai(nis) {
+        unsavedNilaiRows.delete(nis);
+        const row = document.getElementById(`row-nilai-${nis}`);
+        if (row) row.classList.remove('unsaved-row');
+    }
+
+    // --- SIMPAN SEMUA PERUBAHAN EKSKUL ---
+    async function saveAllEkskulChanges() {
+        if (unsavedEkskulRows.size === 0) {
+            showToast("Tidak ada perubahan ekskul yang perlu disimpan.", "success");
+            return;
+        }
+
+        const btnSave = document.getElementById('btn-save-ekskul');
+        const originalText = btnSave.innerHTML;
+        btnSave.innerHTML = '⏳ Menyimpan...';
+        btnSave.disabled = true;
+
+        const payload = [];
+        unsavedEkskulRows.forEach(nis => {
+            const student = students.find(s => (s.NIS || s.nis) === nis);
+            if (student) {
+                payload.push({
+                    nis: nis,
+                    ekskul1: student.ekskul1,
+                    nilai1: student.nilai1 || '-', // Kirim nilai existing agar tidak hilang
+                    ekskul2: student.ekskul2,
+                    nilai2: student.nilai2 || '-'
+                });
+            }
+        });
+
+        let successCount = 0;
+        for (const item of payload) {
+            try {
+                await fetch(SCRIPT_URL, { 
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(item) 
+                });
+                markRowAsSavedEkskul(item.nis);
+                successCount++;
+            } catch (err) { console.error("Gagal menyimpan NIS:", item.nis, err); }
+        }
+
+        setTimeout(() => {
+            if (successCount > 0) {
+                showToast(`✅ Berhasil menyimpan ${successCount} data ekskul!`, "success");
+                // Refresh tabel nilai agar data ekskul terbaru terlihat
+                applyFiltersNilai(); 
+            } else {
+                showToast("❌ Gagal menyimpan data. Cek koneksi internet.", "error");
+            }
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+        }, 800);
+    }
+
+    // --- SIMPAN SEMUA PERUBAHAN NILAI ---
+    async function saveAllNilaiChanges() {
+        if (unsavedNilaiRows.size === 0) {
+            showToast("Tidak ada perubahan nilai yang perlu disimpan.", "success");
+            return;
+        }
+
+        const btnSave = document.getElementById('btn-save-nilai');
+        const originalText = btnSave.innerHTML;
+        btnSave.innerHTML = '⏳ Menyimpan...';
+        btnSave.disabled = true;
+
+        const payload = [];
+        unsavedNilaiRows.forEach(nis => {
+            const student = students.find(s => (s.NIS || s.nis) === nis);
+            if (student) {
+                payload.push({
+                    nis: nis,
+                    ekskul1: student.ekskul1 || '',
+                    nilai1: student.nilai1,
+                    ekskul2: student.ekskul2 || '',
+                    nilai2: student.nilai2
+                });
+            }
+        });
+
+        let successCount = 0;
+        for (const item of payload) {
+            try {
+                await fetch(SCRIPT_URL, { 
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(item) 
+                });
+                markRowAsSavedNilai(item.nis);
+                successCount++;
+            } catch (err) { console.error("Gagal menyimpan NIS:", item.nis, err); }
+        }
+
+        setTimeout(() => {
+            if (successCount > 0) {
+                showToast(`✅ Berhasil menyimpan ${successCount} data nilai!`, "success");
+            } else {
+                showToast("❌ Gagal menyimpan data. Cek koneksi internet.", "error");
+            }
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+        }, 800);
+    }
+
+    // --- RENDER TABLE PRESENSI DENGAN FILTER NAMA ---
+    function renderPresensiTable() {
+        const selectedEkskul = document.getElementById('presensi-filter-ekskul').value;
+        const selectedKelas = document.getElementById('presensi-filter-kelas').value;
+        const searchQuery = document.getElementById('search-name-presensi').value.toLowerCase(); // Ambil nilai pencarian
+        
+        const tbody = document.getElementById('presensi-tbody');
+        tbody.innerHTML = '';
+
+        if (!selectedEkskul) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color:var(--text-muted);">👆 Silakan pilih Ekskul terlebih dahulu.</td></tr>';
+            return;
+        }
+
+        let targetStudents = students.filter(s => {
+            const ek1 = s.ekskul1 || s['Ekskul 1'];
+            const ek2 = s.ekskul2 || s['Ekskul 2'];
+            // Filter juga harus mengenali "-" sebagai nilai valid
+            return ek1 === selectedEkskul || ek2 === selectedEkskul;
+        });
+
+        // Terapkan filter kelas jika dipilih
+        if (selectedKelas) {
+            targetStudents = targetStudents.filter(s => (s.Kelas || s.kelas) === selectedKelas);
+        }
+
+        // Terapkan filter pencarian nama jika ada input
+        if (searchQuery) {
+            targetStudents = targetStudents.filter(s => 
+                (s['Nama Lengkap'] || s.nama || '').toLowerCase().includes(searchQuery)
+            );
+        }
+
+        if (targetStudents.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 30px;">Tidak ada siswa yang cocok dengan kriteria pencarian.</td></tr>`;
+            return;
+        }
+
+        targetStudents.forEach((s, index) => {
+            const nis = s.NIS || s.nis;
+            const nama = s['Nama Lengkap'] || s.nama;
+            const kelas = s.Kelas || s.kelas;
+            const jk = s['Jenis Kelamin'] || s.jk;
+            
+            const matchedEkskul = (s.ekskul1 || s['Ekskul 1']) === selectedEkskul ? selectedEkskul : (s.ekskul2 || s['Ekskul 2']);
+            const currentStatus = attendanceState[nis] || 'Hadir'; 
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${nis}</td>
+                <td style="font-weight:500;">${nama}</td>
+                <td>${jk}</td>
+                <td>${kelas}</td>
+                <td>${matchedEkskul}</td>
+                <td>
+                    <select class="form-select" onchange="setAttendance('${nis}', this.value)">
+                        ${statusOptions.map(opt => `<option value="${opt}" ${opt === currentStatus ? 'selected' : ''}>${opt}</option>`).join('')}
+                    </select>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function setAttendance(nis, status) {
+        attendanceState[nis] = status;
+    }
+
+    // --- SIMPAN PRESENSI MASSAL ---
+    function savePresensiData() {
+        const selectedEkskul = document.getElementById('presensi-filter-ekskul').value;
+        if (!selectedEkskul) { 
+            showToast("Silakan pilih ekskul terlebih dahulu!", "error"); 
+            return; 
+        }
+        
+        const btnSave = document.querySelector('.btn-save-presensi');
+        const originalText = btnSave.innerHTML;
+        btnSave.innerHTML = '⏳ Menyimpan...';
+        btnSave.disabled = true;
+
+        const rows = document.querySelectorAll('#presensi-tbody tr');
+        const payload = [];
+
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 7) { 
+                const nis = cells[1].innerText.trim();
+                const nama = cells[2].innerText.trim();
+                const kelas = cells[4].innerText.trim();
+                const selectEl = cells[6].querySelector('select');
+                const status = selectEl ? selectEl.value : 'Hadir';
+
+                if (nis && nama) {
+                    payload.push({
+                        nis: nis, nama: nama, kelas: kelas,
+                        ekskul: selectedEkskul, status: status,
+                        tanggal: new Date().toLocaleDateString('id-ID')
+                    });
+                }
+            }
+        });
+
+        if (payload.length === 0) {
+            showToast("Tidak ada data siswa untuk disimpan.", "error");
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+            return;
+        }
+
+        fetch(SCRIPT_URL, {
+            method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'presensi', data: payload })
+        })
+        .then(() => {
+            setTimeout(() => {
+                showToast(`✅ Presensi "${selectedEkskul}" berhasil disimpan (${payload.length} siswa)!`, "success");
+                btnSave.innerHTML = originalText;
+                btnSave.disabled = false;
+                attendanceState = {}; 
+                renderPresensiTable(); 
+            }, 800);
+        })
+        .catch(err => {
+            showToast("❌ Gagal terhubung ke server.", "error");
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+        });
+    }
+
+    // --- FILTERS & UTILS ---
+    function populateClassFilter() {
+        const classes = [...new Set(students.map(s => s.Kelas || s.kelas))].sort();
+        
+        // Filter untuk Input Nilai
+        const mainSelect = document.getElementById('filter-kelas');
+        const presensiSelect = document.getElementById('presensi-filter-kelas');
+        const ekskulSelect = document.getElementById('filter-kelas-ekskul');
+        
+        classes.forEach(c => { 
+            const opt1 = document.createElement('option'); opt1.value = c; opt1.textContent = c; mainSelect.appendChild(opt1);
+            const opt2 = document.createElement('option'); opt2.value = c; opt2.textContent = c; presensiSelect.appendChild(opt2);
+            const opt3 = document.createElement('option'); opt3.value = c; opt3.textContent = c; ekskulSelect.appendChild(opt3);
+        });
+    }
+
+    function setupFilters() {
+        // Filter Input Nilai
+        const applyNilai = () => {
+            const q = document.getElementById('search-name').value.toLowerCase();
+            const k = document.getElementById('filter-kelas').value;
+            const e = document.getElementById('filter-ekskul').value;
+            const filtered = students.filter(s => {
+                const name = (s['Nama Lengkap'] || s.nama || '').toLowerCase();
+                const cls = s.Kelas || s.kelas;
+                // Gunakan "-" sebagai default value untuk filtering
+                const ek1 = s.ekskul1 || s['Ekskul 1'] || "-";
+                const ek2 = s.ekskul2 || s['Ekskul 2'] || "-";
+                return name.includes(q) && (!k || cls === k) && (!e || ek1 === e || ek2 === e);
+            });
+            renderTableNilai(filtered);
+        };
+        document.getElementById('search-name').addEventListener('input', applyNilai);
+        document.getElementById('filter-kelas').addEventListener('change', applyNilai);
+        document.getElementById('filter-ekskul').addEventListener('change', applyNilai);
+
+        // Filter Input Ekskul
+        const applyEkskul = () => {
+            const q = document.getElementById('search-name-ekskul').value.toLowerCase();
+            const k = document.getElementById('filter-kelas-ekskul').value;
+            const e = document.getElementById('filter-ekskul-ekskul').value;
+            const filtered = students.filter(s => {
+                const name = (s['Nama Lengkap'] || s.nama || '').toLowerCase();
+                const cls = s.Kelas || s.kelas;
+                const ek1 = s.ekskul1 || s['Ekskul 1'] || "-";
+                const ek2 = s.ekskul2 || s['Ekskul 2'] || "-";
+                return name.includes(q) && (!k || cls === k) && (!e || ek1 === e || ek2 === e);
+            });
+            renderTableEkskul(filtered);
+        };
+        document.getElementById('search-name-ekskul').addEventListener('input', applyEkskul);
+        document.getElementById('filter-kelas-ekskul').addEventListener('change', applyEkskul);
+        document.getElementById('filter-ekskul-ekskul').addEventListener('change', applyEkskul);
+
+        // Filter Presensi (Termasuk Pencarian Nama Baru)
+        const applyPresensi = () => {
+            renderPresensiTable();
+        };
+        document.getElementById('search-name-presensi').addEventListener('input', applyPresensi);
+        // Event onchange untuk dropdown sudah dipanggil langsung di atribut HTML
+    }
+
+    // Helper untuk refresh tabel nilai tanpa filter manual
+    function applyFiltersNilai() {
+        const q = document.getElementById('search-name').value.toLowerCase();
+        const k = document.getElementById('filter-kelas').value;
+        const e = document.getElementById('filter-ekskul').value;
+        const filtered = students.filter(s => {
+            const name = (s['Nama Lengkap'] || s.nama || '').toLowerCase();
+            const cls = s.Kelas || s.kelas;
+            const ek1 = s.ekskul1 || s['Ekskul 1'] || "-";
+            const ek2 = s.ekskul2 || s['Ekskul 2'] || "-";
+            return name.includes(q) && (!k || cls === k) && (!e || ek1 === e || ek2 === e);
+        });
+        renderTableNilai(filtered);
+    }
+
+    function setDate() {
+        const d = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('current-date').textContent = d;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { 
+        setDate(); 
+        setupFilters(); 
+        loadDataFromSheet(); 
+    });
+</script>
+
+</body>
+</html>
