@@ -23,6 +23,7 @@
             --toast-success: #059669;
             --toast-error: #dc2626;
             --unsaved-border: #f59e0b;
+            --modal-overlay: rgba(0, 0, 0, 0.6);
         }
 
         body.dark-mode {
@@ -37,6 +38,7 @@
             --input-bg: #2d2d2d;
             --shadow: 0 2px 10px rgba(0,0,0,0.3);
             --default-text: #666;
+            --modal-overlay: rgba(0, 0, 0, 0.8);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
@@ -175,7 +177,7 @@
         /* KHUSUS PRESENSI: RATA TENGAH JUGA */
         .presensi-footer {
             margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);
-            display: flex; justify-content: center; /* DIUBAH DARI FLEX-END KE CENTER */
+            display: flex; justify-content: center;
             gap: 10px; align-items: center;
         }
         .btn-save-presensi { background: var(--primary); color: white; padding: 10px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 6px;}
@@ -210,11 +212,53 @@
         @keyframes slideInRight { to { opacity: 1; transform: translateX(0); } }
         @keyframes fadeOut { to { opacity: 0; transform: translateX(20px); } }
 
+        /* MODAL PASSWORD ELEGAN */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--modal-overlay); backdrop-filter: blur(5px);
+            z-index: 10000; display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show { display: flex; opacity: 1; }
+        
+        .modal-box {
+            background: var(--bg-card); padding: 30px; border-radius: 12px;
+            width: 90%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center; border: 1px solid var(--border-color);
+        }
+        .modal-overlay.show .modal-box { transform: scale(1); }
+        
+        .modal-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; color: var(--text-main); }
+        .modal-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; }
+        
+        .modal-input-group { position: relative; margin-bottom: 20px; }
+        .modal-input {
+            width: 100%; padding: 12px 15px; border: 2px solid var(--border-color);
+            border-radius: 8px; font-size: 1rem; outline: none; background: var(--input-bg);
+            color: var(--text-main); transition: all 0.3s;
+        }
+        .modal-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1); }
+        .modal-input.valid { border-color: var(--toast-success); }
+        .modal-input.invalid { border-color: var(--toast-error); }
+
+        .modal-actions { display: flex; gap: 10px; justify-content: center; }
+        .btn-modal {
+            padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer;
+            font-weight: 600; font-size: 0.9rem; transition: all 0.2s;
+        }
+        .btn-cancel { background: var(--row-alt); color: var(--text-muted); }
+        .btn-cancel:hover { background: var(--border-color); color: var(--text-main); }
+        
+        .btn-confirm { background: var(--primary); color: white; opacity: 0.5; pointer-events: none; }
+        .btn-confirm.active { opacity: 1; pointer-events: auto; }
+        .btn-confirm:hover { filter: brightness(1.1); }
+
         /* PRINT STYLES */
         @media print {
             @page { size: A4 portrait; margin: 10mm; }
             body, body.dark-mode { background: white !important; color: black !important; padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .app-header, .filters, .no-print, #page-presensi, #page-ekskul, #toast-container, .save-footer, .presensi-footer { display: none !important; }
+            .app-header, .filters, .no-print, #page-presensi, #page-ekskul, #toast-container, .save-footer, .presensi-footer, .modal-overlay { display: none !important; }
             #page-nilai { display: block !important; }
             .main-card { box-shadow: none; padding: 0; margin: 0; min-height: auto; background: white !important; width: 100%; }
             .table-container { overflow: visible; width: 100%; max-height: none; }
@@ -242,6 +286,21 @@
 </head>
 <body>
 
+    <!-- MODAL PASSWORD EKSKUL -->
+    <div id="password-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title">🔒 Akses Terbatas</div>
+            <div class="modal-desc">Masukkan kata sandi untuk mengakses menu Input Ekskul.</div>
+            <div class="modal-input-group">
+                <input type="password" id="ekskul-password" class="modal-input" placeholder="Ketik kata sandi..." oninput="checkPassword()">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-modal btn-cancel" onclick="closePasswordModal()">Batal</button>
+                <button id="btn-open-ekskul" class="btn-modal btn-confirm" onclick="confirmEkskulAccess()">Buka</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container"></div>
 
     <div class="app-header no-print">
@@ -251,7 +310,8 @@
             <div class="nav-tabs">
                 <button class="nav-tab active" id="tab-presensi" onclick="switchTab('presensi')">📋 Presensi</button>
                 <button class="nav-tab" id="tab-nilai" onclick="switchTab('nilai')">📊 Nilai</button>
-                <button class="nav-tab" id="tab-ekskul" onclick="switchTab('ekskul')">⚽ Ekskul</button>
+                <!-- Tombol Ekskul memicu modal password -->
+                <button class="nav-tab" id="tab-ekskul" onclick="openPasswordModal()">⚽ Ekskul</button>
             </div>
             
             <button class="btn-action btn-theme" id="theme-toggle" onclick="toggleTheme()">🌙 Dark Mode</button>
@@ -316,7 +376,6 @@
                 </table>
             </div>
 
-            <!-- TOMBOL SIMPAN PRESENSI RATA TENGAH -->
             <div class="presensi-footer no-print">
                 <button class="btn-save-presensi" onclick="savePresensiData()">💾 Simpan</button>
             </div>
@@ -451,6 +510,9 @@
 <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKUTU-vQFG0VtrFr_PYVd_AOmGkbjGb_wHndvzm-xUKXoQiGsyvl4HMOSJkUdNjdwx6w/exec'; 
     
+    // KONFIGURASI PASSWORD EKSKUL
+    const EKSKUL_PASSWORD = 'ekskul123'; 
+
     const ekskulOptions = ["Tahsin", "Taekwondo", "Paskibra", "Silat", "PMR", "Pramuka", "Hadroh", "Tari", "Futsal", "Basket", "Drumband", "-"];
     const nilaiOptions = ["-", "A", "B", "C", "D"];
     const statusOptions = ["Hadir", "Sakit", "Izin", "Alfa"];
@@ -460,6 +522,57 @@
     let attendanceState = {}; 
     let unsavedEkskulRows = new Set();
     let unsavedNilaiRows = new Set();
+
+    // --- FUNGSI MODAL PASSWORD ---
+    function openPasswordModal() {
+        const modal = document.getElementById('password-modal');
+        const input = document.getElementById('ekskul-password');
+        const btn = document.getElementById('btn-open-ekskul');
+        
+        modal.classList.add('show');
+        input.value = '';
+        input.className = 'modal-input';
+        btn.classList.remove('active');
+        
+        setTimeout(() => input.focus(), 100);
+    }
+
+    function closePasswordModal() {
+        document.getElementById('password-modal').classList.remove('show');
+    }
+
+    function checkPassword() {
+        const input = document.getElementById('ekskul-password');
+        const btn = document.getElementById('btn-open-ekskul');
+        const val = input.value;
+
+        if (val === '') {
+            input.className = 'modal-input';
+            btn.classList.remove('active');
+        } else if (val === EKSKUL_PASSWORD) {
+            input.className = 'modal-input valid';
+            btn.classList.add('active');
+        } else {
+            input.className = 'modal-input invalid';
+            btn.classList.remove('active');
+        }
+    }
+
+    function confirmEkskulAccess() {
+        const input = document.getElementById('ekskul-password');
+        if (input.value === EKSKUL_PASSWORD) {
+            closePasswordModal();
+            switchTab('ekskul');
+            showToast("✅ Akses Ekskul diberikan!", "success");
+        }
+    }
+
+    // Handle Enter key di modal
+    document.getElementById('ekskul-password').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && this.value === EKSKUL_PASSWORD) {
+            confirmEkskulAccess();
+        }
+    });
 
     function showToast(message, type = 'success') {
         const container = document.getElementById('toast-container');
