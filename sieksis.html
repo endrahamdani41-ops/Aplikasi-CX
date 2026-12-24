@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sieksis SMPN 110 Jakarta</title>
+    <title>SIEKSIS SMPN 110 JAKARTA</title>
     <style>
         /* --- CSS VARIABLES FOR THEMING --- */
         :root {
@@ -58,10 +58,6 @@
             transition: all 0.2s;
         }
         
-        .btn-cetak { background: #d35400; color: white; min-width: 130px; justify-content: center; }
-        .btn-cetak:hover:not(:disabled) { background: #ba4a00; }
-        .btn-cetak:disabled { opacity: 0.8; cursor: not-allowed; }
-        
         .btn-theme { background: rgba(255,255,255,0.2); color: white; }
         .btn-theme:hover { background: rgba(255,255,255,0.3); }
 
@@ -103,10 +99,34 @@
         }
         .filter-input:focus { border-color: var(--primary); }
 
-        /* TABEL UMUM */
-        .table-container { overflow-x: auto; margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        th { background: var(--primary); color: white; padding: 12px 10px; text-align: left; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+        /* TABEL UMUM DENGAN STICKY HEADER */
+        .table-container { 
+            overflow-x: auto; 
+            margin-bottom: 20px; 
+            max-height: 70vh; /* Membatasi tinggi agar bisa discroll */
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            font-size: 0.9rem; 
+            border-spacing: 0; 
+        }
+        
+        /* HEADER TABEL RATA TENGAH & STICKY */
+        th { 
+            background: var(--primary); 
+            color: white; 
+            padding: 12px 10px; 
+            text-align: center !important; /* RATA TENGAH */
+            white-space: nowrap; 
+            
+            /* FITUR STICKY HEADER */
+            position: sticky; 
+            top: 0; 
+            z-index: 10; 
+            background-color: var(--primary) !important; /* Background solid agar tidak tembus */
+        }
+        
         td { padding: 10px; border-bottom: 1px solid var(--border-color); vertical-align: middle; color: var(--text-main); }
         tr:nth-child(even) { background-color: var(--row-alt); }
         tr:hover { background-color: var(--row-hover); }
@@ -141,13 +161,19 @@
         .sig-block { text-align: center; width: 250px; color: var(--text-main); }
         .sig-line { margin-top: 60px; border-top: 1px solid var(--text-main); padding-top: 5px; font-weight: bold; }
 
-        /* TOMBOL SIMPAN MANUAL DI BAWAH TABEL */
+        /* TOMBOL SIMPAN MANUAL DI BAWAH TABEL - RATA TENGAH */
         .save-footer {
             margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);
-            display: flex; justify-content: flex-end; gap: 10px;
+            display: flex; justify-content: center; /* RATA TENGAH */
+            gap: 10px; align-items: center;
         }
         .btn-save { background: var(--primary); color: white; padding: 10px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; }
         .btn-save:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* TOMBOL CETAK DI FOOTER */
+        .btn-cetak { background: #d35400; color: white; padding: 10px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 6px; }
+        .btn-cetak:hover:not(:disabled) { background: #ba4a00; }
+        .btn-cetak:disabled { opacity: 0.8; cursor: not-allowed; }
 
         .presensi-footer {
             margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);
@@ -218,9 +244,17 @@
             #page-nilai { display: block !important; }
             
             .main-card { box-shadow: none; padding: 0; margin: 0; min-height: auto; background: white !important; width: 100%; }
-            .table-container { overflow: visible; width: 100%; }
+            .table-container { overflow: visible; width: 100%; max-height: none; } /* Reset scroll saat print */
             table { width: 100% !important; border-collapse: separate !important; border-spacing: 0; table-layout: fixed !important; font-size: 11pt !important; }
-            th { background-color: #1e3a8a !important; color: #fff !important; font-weight: bold; text-transform: uppercase; border-top: 1px solid #000 !important; border-bottom: 1px solid #000 !important; border-left: 1px solid #fff !important; border-right: 1px solid #fff !important; padding: 8px 4px !important; text-align: center; white-space: nowrap !important; }
+            
+            /* Header Print Juga Center */
+            th { 
+                position: static !important; /* Reset sticky saat print */
+                background-color: #1e3a8a !important; color: #fff !important; font-weight: bold; text-transform: uppercase; 
+                border-top: 1px solid #000 !important; border-bottom: 1px solid #000 !important; 
+                border-left: 1px solid #fff !important; border-right: 1px solid #fff !important; 
+                padding: 8px 4px !important; text-align: center !important; white-space: nowrap !important; 
+            }
             th:first-child { border-left: 1px solid #000 !important; } th:last-child { border-right: 1px solid #000 !important; }
             td { border: 1px solid #000 !important; padding: 6px 4px !important; color: #000 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff !important; }
             select.form-select { appearance: none; border: none; background: transparent; padding: 0; font-weight: normal; color: black !important; text-align: center; width: 100%; }
@@ -252,8 +286,6 @@
             </div>
             
             <button class="btn-action btn-theme" id="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
-            <!-- Tombol Cetak hanya aktif di tab Nilai -->
-            <button class="btn-action btn-cetak" id="btn-cetak" onclick="window.print()" style="display:none;">🖨️ Cetak</button>
         </div>
     </div>
 
@@ -261,12 +293,11 @@
     <div id="page-presensi" class="page-content active">
         <div class="main-card">
             <div class="report-header">
-                <h1>PRESENSI EKSTRAKURIKULER</h1>
-                <h2>Pilih Ekskul dan Kelas untuk memulai absensi</h2>
+                <h1>SMPN 110 JAKARTA</h1>
+                <h2>PRESSENSI KEHADIRAN EKSKUL</h2>
             </div>
 
             <div class="filters no-print">
-                <!-- FITUR BARU: PENCARIAN NAMA MURID DI PRESSENSI -->
                 <div class="filter-group">
                     <label>Cari Nama Murid</label>
                     <input type="text" id="search-name-presensi" class="filter-input" placeholder="Ketik nama siswa...">
@@ -326,8 +357,8 @@
     <div id="page-ekskul" class="page-content">
         <div class="main-card">
             <div class="report-header">
-                <h1>INPUT DATA EKSTRAKURIKULER</h1>
-                <h2>Pilih atau ubah jenis ekskul siswa di sini</h2>
+                <h1>SMPN 110 JAKARTA</h1>
+                <h2>INPUT DATA EKSTRAKURIKULER</h2>
             </div>
 
             <div class="filters no-print">
@@ -430,7 +461,9 @@
                 </table>
             </div>
 
+            <!-- TOMBOL CETAK DAN SIMPAN RATA TENGAH -->
             <div class="save-footer no-print">
+                <button class="btn-cetak" id="btn-cetak" onclick="window.print()">🖨️ Cetak</button>
                 <button class="btn-save" id="btn-save-nilai" onclick="saveAllNilaiChanges()">💾 Simpan</button>
             </div>
 
@@ -492,9 +525,6 @@
         
         document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
         document.getElementById(`page-${tabName}`).classList.add('active');
-        
-        const btnCetak = document.getElementById('btn-cetak');
-        btnCetak.style.display = (tabName === 'nilai') ? 'flex' : 'none';
     }
 
     // --- THEME LOGIC ---
@@ -719,7 +749,6 @@
         setTimeout(() => {
             if (successCount > 0) {
                 showToast(`✅ Berhasil menyimpan ${successCount} data ekskul!`, "success");
-                // Refresh tabel nilai agar data ekskul terbaru terlihat
                 applyFiltersNilai(); 
             } else {
                 showToast("❌ Gagal menyimpan data. Cek koneksi internet.", "error");
@@ -782,7 +811,7 @@
     function renderPresensiTable() {
         const selectedEkskul = document.getElementById('presensi-filter-ekskul').value;
         const selectedKelas = document.getElementById('presensi-filter-kelas').value;
-        const searchQuery = document.getElementById('search-name-presensi').value.toLowerCase(); // Ambil nilai pencarian
+        const searchQuery = document.getElementById('search-name-presensi').value.toLowerCase(); 
         
         const tbody = document.getElementById('presensi-tbody');
         tbody.innerHTML = '';
@@ -795,16 +824,13 @@
         let targetStudents = students.filter(s => {
             const ek1 = s.ekskul1 || s['Ekskul 1'];
             const ek2 = s.ekskul2 || s['Ekskul 2'];
-            // Filter juga harus mengenali "-" sebagai nilai valid
             return ek1 === selectedEkskul || ek2 === selectedEkskul;
         });
 
-        // Terapkan filter kelas jika dipilih
         if (selectedKelas) {
             targetStudents = targetStudents.filter(s => (s.Kelas || s.kelas) === selectedKelas);
         }
 
-        // Terapkan filter pencarian nama jika ada input
         if (searchQuery) {
             targetStudents = targetStudents.filter(s => 
                 (s['Nama Lengkap'] || s.nama || '').toLowerCase().includes(searchQuery)
@@ -913,7 +939,6 @@
     function populateClassFilter() {
         const classes = [...new Set(students.map(s => s.Kelas || s.kelas))].sort();
         
-        // Filter untuk Input Nilai
         const mainSelect = document.getElementById('filter-kelas');
         const presensiSelect = document.getElementById('presensi-filter-kelas');
         const ekskulSelect = document.getElementById('filter-kelas-ekskul');
@@ -934,7 +959,6 @@
             const filtered = students.filter(s => {
                 const name = (s['Nama Lengkap'] || s.nama || '').toLowerCase();
                 const cls = s.Kelas || s.kelas;
-                // Gunakan "-" sebagai default value untuk filtering
                 const ek1 = s.ekskul1 || s['Ekskul 1'] || "-";
                 const ek2 = s.ekskul2 || s['Ekskul 2'] || "-";
                 return name.includes(q) && (!k || cls === k) && (!e || ek1 === e || ek2 === e);
@@ -963,12 +987,11 @@
         document.getElementById('filter-kelas-ekskul').addEventListener('change', applyEkskul);
         document.getElementById('filter-ekskul-ekskul').addEventListener('change', applyEkskul);
 
-        // Filter Presensi (Termasuk Pencarian Nama Baru)
+        // Filter Presensi
         const applyPresensi = () => {
             renderPresensiTable();
         };
         document.getElementById('search-name-presensi').addEventListener('input', applyPresensi);
-        // Event onchange untuk dropdown sudah dipanggil langsung di atribut HTML
     }
 
     // Helper untuk refresh tabel nilai tanpa filter manual
